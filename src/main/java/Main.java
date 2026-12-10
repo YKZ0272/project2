@@ -123,7 +123,6 @@ public class Main {
 
         System.out.println("Počet načtených NPC: " + npc.size());
 
-
         System.out.println();
         System.out.println("================================");
         System.out.println("       CHEAT or repeat!");
@@ -139,48 +138,78 @@ public class Main {
 
         while (hraBezi) {
 
-            System.out.print("\n> ");
-
+            System.out.print("> ");
             String prikaz = vstup.nextLine().trim();
 
             if (prikaz.equalsIgnoreCase("konec")) {
 
                 hraBezi = false;
-                System.out.println("Ukončuješ hru. Hodně štěstí u zkoušky!");
+                System.out.println("Ukončuješ hru.");
 
             } else if (prikaz.equalsIgnoreCase("inventar")) {
 
                 hrac.vypisInventar();
 
-            } else if (prikaz.toLowerCase().startsWith("seber ")) {
-                String nazevPredmetu = prikaz.substring(6).trim();
-                hrac.seberPredmet(nazevPredmetu, predmety);
+            } else if (prikaz.equalsIgnoreCase("pomoc")) {
+
+                System.out.println("Dostupné příkazy:");
+                System.out.println("- jdi [lokace]");
+                System.out.println("- prozkoumej");
+                System.out.println("- seber [předmět]");
+                System.out.println("- inventar");
+                System.out.println("- pouzij [předmět]");
+                System.out.println("- pouzij [předmět] na [postavu]");
+                System.out.println("- mluv [postava]");
+                System.out.println("- konec");
+
+            } else if (prikaz.toLowerCase().startsWith("jdi ")) {
+
+                String cil = prikaz.substring(4).trim();
+                hrac.prejdiDoLokace(cil, lokace);
 
             } else if (prikaz.equalsIgnoreCase("prozkoumej")) {
 
                 hrac.prozkoumej(lokace, predmety);
 
-            } else if (prikaz.equalsIgnoreCase("pomoc")) {
+            } else if (prikaz.toLowerCase().startsWith("seber ")) {
 
-                System.out.println("Dostupné příkazy:");
-                System.out.println("jdi [lokace] - přesun do jiné lokace");
-                System.out.println("inventar - zobrazí inventář");
-                System.out.println("pomoc - zobrazí příkazy");
-                System.out.println("konec - ukončí hru");
-                System.out.println("- seber [název předmětu] – sebere předmět");
+                String nazev = prikaz.substring(6).trim();
+                hrac.seberPredmet(nazev, predmety);
 
-            } else if (prikaz.toLowerCase().startsWith("jdi ")) {
+            } else if (prikaz.equalsIgnoreCase("pouzij telefon na volat")) {
 
-                String cil = prikaz.substring(4).trim();
+                hrac.zavolejStudentum(predmety);
 
-                hrac.prejdiDoLokace(cil, lokace);
-                hrac.vypisDostupneLokace(lokace);
+            } else if (prikaz.equalsIgnoreCase("pouzij telefon na fotit")) {
+
+                System.out.println("Fotografování zatím není implementováno.");
+
+            } else if (prikaz.toLowerCase().startsWith("pouzij ")
+                    && prikaz.toLowerCase().contains(" na ")) {
+
+                String[] casti = prikaz.substring(7).split(" na ", 2);
+
+                hrac.pouzijPredmetNaNPC(
+                        casti[0].trim(),
+                        casti[1].trim()
+                );
+
+            } else if (prikaz.toLowerCase().startsWith("pouzij ")) {
+
+                String nazevPredmetu = prikaz.substring(7).trim();
+                hrac.pouzijPredmet(nazevPredmetu, predmety);
+
+            } else if (prikaz.toLowerCase().startsWith("mluv ")) {
+
+                hrac.mluvSNPC(prikaz, npc, predmety, lokace);
 
             } else {
 
-                System.out.println("Tomuto příkazu nerozumím. Zkus napsat 'pomoc'.");
+                System.out.println("Tomuto příkazu nerozumím.");
+
             }
         }
 
+        vstup.close();
     }
 }
