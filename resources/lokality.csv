@@ -1,0 +1,8 @@
+lokalita_id,nazev,popis,sousedni_lokality,podminka_vstupu
+hala,Vstupní hala,"Velká hala s lavičkami a odpadkovými koši.",toaleta;trida;knihovna,Začáteční lokalita
+toaleta,Toaleta,"Pánská toaleta.",hala,Přístup z haly
+trida,Třída,"Běžná třída s učitelským stolem.",hala;zkousejici_trida,"Do zkoušející třídy pouze druhý den"
+knihovna,Knihovna,"Regály s knihami a studijní prostor.",hala;dvur;kabinet,"Kabinet vyžaduje učitelský klíč"
+dvur,Dvůr,"Školní zahrada s lavičkami a dozorcem.",knihovna;zkousejici_trida,"Do zkoušející třídy pouze první den, pokud je dozorce odlákán"
+kabinet,Kabinet,"Prázdný kabinet.",knihovna,Vstup pouze s učitelským klíčem
+zkousejici_trida,Zkoušející třída,"Třída se zasedacím pořádkem.",dvur;trida,"Z dvora první den při odlákání dozorce; z běžné třídy druhý den"

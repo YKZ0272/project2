@@ -1,0 +1,14 @@
+predmet_id,nazev,popis,vychozi_lokalita,ziskani,lze_sebrat,spotrebuje_se_po_pouziti,pouziti,nutny_pro_hru
+telefon,Telefon,"Denisův telefon; umožňuje fotografovat a volat.",hrac,"Hráč ho má automaticky na začátku.",ne,ne,"Fotit; volat studentům z vyššího ročníku.",ano
+tahak_matematika,Tahák matematika,"Tahák na matematiku nalezený v odpadkovém koši.",hala,"Prohledat koš.",ano,ne,"Pomáhá při testu z matematiky.",ano
+skolni_planek,Školní plánek,"Plánek školy a propojení místností.",vratna,"Promluvit s paní vrátnou.",ano,ne,"Zobrazí mapu místností.",ne
+kontakty_studenti,Kontakty na studenty,"Kontakty na studenty z vyššího ročníku.",toaleta,"Promluvit se studenty na toaletě.",ne,ne,"Umožní zavolat studentům.",ano
+tahak_programovani,Tahák programování,"Tahák získaný telefonátem studentům.",telefon,"Zavolat studentům pomocí telefonu.",ne,ne,"Pomáhá při testu z programování.",ano
+klic_kabinet,Klíč ke kabinetu,"Učitelský klíč, který odemyká kabinet.",trida,"Prohledat učitelský stůl.",ano,ne,"Odemkne a zamkne kabinet.",ano
+pero,Pero,"Pero položené na učitelském stole.",trida,"Sebrat ze stolu.",ano,ne,"Umožní přepsat zasedací pořádek.",ano
+kniha_fantasy,Fantasy kniha,"Kniha, kterou má dozorce rád.",knihovna,"Vybrat u regálu.",ano,ne,"Předat dozorci a odlákát ho.",ano
+kniha_romanticka,Romantická kniha,"Romantická kniha z regálu.",knihovna,"Vybrat u regálu.",ano,ne,"V GDD není uvedeno zvláštní použití.",ne
+kniha_krimi,Krimi kniha,"Krimi kniha z regálu.",knihovna,"Vybrat u regálu.",ano,ne,"V GDD není uvedeno zvláštní použití.",ne
+tahak_databaze,Tahák databáze,"Tahák na databáze dostupný na počítači.",knihovna,"Otevřít počítač a vytisknout tahák.",ano,ne,"Pomáhá při testu z databází.",ano
+test,Test,"Zadání testu uložené v kabinetu.",kabinet,"Prohledat stůl a vyfotit telefonem.",ne,ne,"Po vyfocení hráč zná otázky testu.",ano
+zasedaci_poradek,Zasedací pořádek,"Rozmístění studentů ve zkoušející třídě.",zkousejici_trida,"Prohledat stůl.",ano,ne,"S perem změnit místo sezení a poté pořádek vrátit.",ano
