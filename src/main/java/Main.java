@@ -43,10 +43,6 @@ public class Main {
 
         System.out.println("Počet načtených lokací: " + lokace.size());
 
-        for (Lokace lokalita : lokace) {
-            System.out.println(lokalita.nazev);
-        }
-
         ArrayList<Predmet> predmety = new ArrayList<>();
 
         Scanner scannerPredmetu = new Scanner(new File("resources/predmety.csv"));
@@ -81,10 +77,6 @@ public class Main {
         scannerPredmetu.close();
 
         System.out.println("Počet načtených předmětů: " + predmety.size());
-
-        for (Predmet predmet : predmety) {
-            System.out.println(predmet.nazev);
-        }
 
         ArrayList<NPC> npc = new ArrayList<>();
 
@@ -124,11 +116,10 @@ public class Main {
 
         System.out.println("Počet načtených NPC: " + npc.size());
 
-        for (NPC postava : npc) {
-            System.out.println(postava.jmeno);
-        }
-
         hrac.vypisInventar();
 
+        hrac.prejdiDoLokace("toaleta", lokace);
+
+        hrac.vypisDostupneLokace(lokace);
     }
 }
