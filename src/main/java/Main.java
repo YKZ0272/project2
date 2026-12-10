@@ -1,3 +1,4 @@
+
 import java.io.File;
 import java.util.Scanner;
 import java.util.ArrayList;
@@ -5,6 +6,11 @@ import java.util.ArrayList;
 public class Main {
 
     public static void main(String[] args) throws Exception {
+
+        Hrac hrac = new Hrac();
+
+        System.out.println("Hráč vytvořen.");
+        System.out.println("Aktuální lokace: " + hrac.aktualniLokalita);
 
         ArrayList<Lokace> lokace = new ArrayList<>();
 
@@ -16,7 +22,7 @@ public class Main {
 
             String radek = scanner.nextLine();
 
-            String[] udaje = radek.split(",(?=(?:[^\"]*\"[^\"]*\")*[^\"]*$)");
+            String[] udaje = radek.split(",(?=(?:[^\"]*\"[^\"]*\")*[^\"]*$)", -1);
 
             for (int i = 0; i < udaje.length; i++) {
                 udaje[i] = udaje[i].replace("\"", "");
@@ -121,6 +127,8 @@ public class Main {
         for (NPC postava : npc) {
             System.out.println(postava.jmeno);
         }
+
+        hrac.vypisInventar();
 
     }
 }
