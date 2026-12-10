@@ -116,10 +116,55 @@ public class Main {
 
         System.out.println("Počet načtených NPC: " + npc.size());
 
-        hrac.vypisInventar();
 
-        hrac.prejdiDoLokace("toaleta", lokace);
+        System.out.println();
+        System.out.println("================================");
+        System.out.println("       CHEAT or repeat!");
+        System.out.println("================================");
+        System.out.println("Vítej ve hře, Denisi!");
+        System.out.println("Napiš 'pomoc' pro seznam příkazů.");
 
         hrac.vypisDostupneLokace(lokace);
+
+        Scanner vstup = new Scanner(System.in);
+
+        boolean hraBezi = true;
+
+        while (hraBezi) {
+
+            System.out.print("\n> ");
+
+            String prikaz = vstup.nextLine().trim();
+
+            if (prikaz.equalsIgnoreCase("konec")) {
+
+                hraBezi = false;
+                System.out.println("Ukončuješ hru. Hodně štěstí u zkoušky!");
+
+            } else if (prikaz.equalsIgnoreCase("inventar")) {
+
+                hrac.vypisInventar();
+
+            } else if (prikaz.equalsIgnoreCase("pomoc")) {
+
+                System.out.println("Dostupné příkazy:");
+                System.out.println("jdi [lokace] - přesun do jiné lokace");
+                System.out.println("inventar - zobrazí inventář");
+                System.out.println("pomoc - zobrazí příkazy");
+                System.out.println("konec - ukončí hru");
+
+            } else if (prikaz.toLowerCase().startsWith("jdi ")) {
+
+                String cil = prikaz.substring(4).trim();
+
+                hrac.prejdiDoLokace(cil, lokace);
+                hrac.vypisDostupneLokace(lokace);
+
+            } else {
+
+                System.out.println("Tomuto příkazu nerozumím. Zkus napsat 'pomoc'.");
+            }
+        }
+
     }
 }
