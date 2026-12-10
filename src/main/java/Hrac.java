@@ -1,4 +1,3 @@
-
 import java.util.ArrayList;
 
 public class Hrac {
@@ -6,11 +5,13 @@ public class Hrac {
     String aktualniLokalita;
     ArrayList<Predmet> inventar;
     boolean dozorceOdlakan;
+    boolean kabinetOtevren;
 
     public Hrac() {
         aktualniLokalita = "hala";
         inventar = new ArrayList<>();
         dozorceOdlakan = false;
+        kabinetOtevren = false;
     }
 
     public void pridejPredmet(Predmet predmet) {
@@ -61,26 +62,13 @@ public class Hrac {
             return;
         }
 
-        String[] sousedi = aktualni.sousedniLokality.split(";");
-
-        boolean jeSoused = false;
-
-        for (String soused : sousedi) {
-            if (soused.equalsIgnoreCase(cil.lokalitaId)) {
-                jeSoused = true;
-                break;
-            }
-        }
-
-        if (!jeSoused) {
+        if (!aktualni.jeSousedniLokace(cil)) {
             System.out.println("Do této lokace se nemůžeš dostat.");
             return;
         }
 
-        if (cil.lokalitaId.equals("zkousejici_trida")
-                && aktualniLokalita.equals("dvur")
-                && !dozorceOdlakan) {
-            System.out.println("Dozorce ti blokuje cestu!");
+        if (!cil.lzeVstoupitZ(aktualni, dozorceOdlakan,
+                maPredmet("Klíč ke kabinetu"))) {
             return;
         }
 
@@ -163,42 +151,11 @@ public class Hrac {
             return;
         }
 
-        if (nalezeny.predmetId.equals("telefon")) {
-            System.out.println("Co chceš s telefonem udělat?");
-            System.out.println("- pouzij telefon na fotit");
-            System.out.println("- pouzij telefon na volat");
-        } else {
-            System.out.println("Použití předmětu: " + nalezeny.nazev);
-            System.out.println(nalezeny.pouziti);
-        }
+        nalezeny.vypisPouziti();
     }
 
     public void zavolejStudentum(ArrayList<Predmet> predmety) {
-
-        if (!maPredmet("Kontakty na studenty")) {
-            System.out.println("Nemáš kontakty na studenty!");
-            return;
-        }
-
-        if (maPredmet("Tahák programování")) {
-            System.out.println("Tahák programování už máš.");
-            return;
-        }
-
-        Predmet tahak = predmety.stream()
-                .filter(p -> p.predmetId.equals("tahak_programovani"))
-                .findFirst()
-                .orElse(null);
-
-        if (tahak == null) {
-            System.out.println("Tahák se nepodařilo najít.");
-            return;
-        }
-
-        inventar.add(tahak);
-
-        System.out.println("Voláš studentům z vyššího ročníku...");
-        System.out.println("Studenti ti poslali tahák programování!");
+        Predmet.zavolejStudentum(this, predmety);
     }
 
     public void mluvSNPC(String prikaz, ArrayList<NPC> npc,
@@ -221,70 +178,10 @@ public class Hrac {
             return;
         }
 
-        if (nalezeneNPC.npcId.equals("npc_dozorce")) {
-            System.out.println("Hlídám, aby se na dvoře nic nestalo. Nemám čas si povídat.");
-            return;
-        }
-
-        System.out.println(nalezeneNPC.role);
-
-        if (nalezeneNPC.ziskanaPolozka == null
-                || nalezeneNPC.ziskanaPolozka.isBlank()) {
-            return;
-        }
-
-        Predmet novyPredmet = predmety.stream()
-                .filter(p -> p.nazev.equalsIgnoreCase(nalezeneNPC.ziskanaPolozka))
-                .findFirst()
-                .orElse(null);
-
-        if (novyPredmet == null) {
-            System.out.println("Předmět se nepodařilo najít.");
-            return;
-        }
-
-        if (maPredmet(novyPredmet.nazev)) {
-            System.out.println("Tento předmět už máš.");
-            return;
-        }
-
-        inventar.add(novyPredmet);
-        System.out.println("Získal jsi: " + novyPredmet.nazev);
+        nalezeneNPC.mluv(this, predmety);
     }
 
     public void pouzijPredmetNaNPC(String nazevPredmetu, String npcId) {
-
-        if (!npcId.equalsIgnoreCase("dozorce")) {
-            System.out.println("Tento předmět na tuto postavu použít nemůžeš.");
-            return;
-        }
-
-        if (!aktualniLokalita.equals("dvur")) {
-            System.out.println("Dozorce tady není.");
-            return;
-        }
-
-        if (!nazevPredmetu.equalsIgnoreCase("fantasy kniha")
-                && !nazevPredmetu.equalsIgnoreCase("kniha_fantasy")) {
-            System.out.println("Tohle dozorce nezaujme.");
-            return;
-        }
-
-        if (dozorceOdlakan) {
-            System.out.println("Dozorce už je zabraný do čtení.");
-            return;
-        }
-
-        if (!maPredmet("Fantasy kniha")) {
-            System.out.println("Fantasy knihu nemáš v inventáři.");
-            return;
-        }
-
-        inventar.removeIf(p -> p.nazev.equalsIgnoreCase("Fantasy kniha"));
-        dozorceOdlakan = true;
-
-        System.out.println("Předal jsi dozorci fantasy knihu.");
-        System.out.println("Dozorce se okamžitě začetl a zapomněl na své povinnosti.");
-        System.out.println("Cesta do zkoušející třídy je volná!");
+        Predmet.pouzijNaNPC(this, nazevPredmetu, npcId);
     }
 }
