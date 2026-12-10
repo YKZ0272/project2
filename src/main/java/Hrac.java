@@ -105,4 +105,66 @@ public class Hrac {
             }
         }
     }
+
+    public void prozkoumej(ArrayList<Lokace> lokace, ArrayList<Predmet> predmety) {
+
+        System.out.println("Rozhlížíš se kolem sebe...");
+
+        lokace.stream()
+                .filter(l -> l.lokalitaId.equals(aktualniLokalita))
+                .forEach(l -> {
+                    System.out.println(l.nazev);
+                    System.out.println(l.popis);
+                });
+
+        System.out.println("Předměty v okolí:");
+
+        predmety.stream()
+                .filter(p -> p.vychoziLokalita.equalsIgnoreCase(aktualniLokalita))
+                .filter(p -> p.lzeSebrat)
+                .forEach(p -> System.out.println("- " + p.nazev));
+    }
+
+    public void seberPredmet(String nazev, ArrayList<Predmet> predmety) {
+
+        Predmet nalezeny = predmety.stream()
+                .filter(p -> p.nazev.equalsIgnoreCase(nazev))
+                .filter(p -> p.vychoziLokalita.equalsIgnoreCase(aktualniLokalita))
+                .filter(p -> p.lzeSebrat)
+                .findFirst()
+                .orElse(null);
+
+        if (nalezeny == null) {
+            System.out.println("Tento předmět zde nemůžeš sebrat.");
+            return;
+        }
+
+        inventar.add(nalezeny);
+        predmety.remove(nalezeny);
+
+        System.out.println("Sebral jsi: " + nalezeny.nazev);
+    }
+
+    public void pouzijPredmet(String nazevPredmetu) {
+
+        Predmet nalezeny = inventar.stream()
+                .filter(p -> p.nazev.equalsIgnoreCase(nazevPredmetu)
+                        || p.predmetId.equalsIgnoreCase(nazevPredmetu))
+                .findFirst()
+                .orElse(null);
+
+        if (nalezeny == null) {
+            System.out.println("Tento předmět nemáš v inventáři.");
+            return;
+        }
+
+        if (nalezeny.predmetId.equals("telefon")) {
+            System.out.println("Co chceš s telefonem udělat?");
+            System.out.println("- pouzij telefon na fotit");
+            System.out.println("- pouzij telefon na volat");
+        } else {
+            System.out.println("Použití předmětu: " + nalezeny.nazev);
+            System.out.println(nalezeny.pouziti);
+        }
+    }
 }

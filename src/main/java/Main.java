@@ -76,6 +76,13 @@ public class Main {
 
         scannerPredmetu.close();
 
+        for (Predmet predmet : predmety) {
+            if (predmet.predmetId.equals("telefon")) {
+                hrac.pridejPredmet(predmet);
+                break;
+            }
+        }
+
         System.out.println("Počet načtených předmětů: " + predmety.size());
 
         ArrayList<NPC> npc = new ArrayList<>();
@@ -145,6 +152,14 @@ public class Main {
 
                 hrac.vypisInventar();
 
+            } else if (prikaz.toLowerCase().startsWith("seber ")) {
+                String nazevPredmetu = prikaz.substring(6).trim();
+                hrac.seberPredmet(nazevPredmetu, predmety);
+
+            } else if (prikaz.equalsIgnoreCase("prozkoumej")) {
+
+                hrac.prozkoumej(lokace, predmety);
+
             } else if (prikaz.equalsIgnoreCase("pomoc")) {
 
                 System.out.println("Dostupné příkazy:");
@@ -152,6 +167,7 @@ public class Main {
                 System.out.println("inventar - zobrazí inventář");
                 System.out.println("pomoc - zobrazí příkazy");
                 System.out.println("konec - ukončí hru");
+                System.out.println("- seber [název předmětu] – sebere předmět");
 
             } else if (prikaz.toLowerCase().startsWith("jdi ")) {
 
