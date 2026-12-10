@@ -1,0 +1,8 @@
+npc_id,jmeno,lokalita,prikaz,role,ziskana_polozka,podminka
+npc_vratna,Paní vrátná,Vstupní hala,mluv vratna,"Dá hráči školní plánek. Pokud už ho má, další mu nedá.",Školní plánek,"Pokud hráč již má školní plánek, další mu nedá."
+npc_studenti_hala,Studenti,Vstupní hala,mluv studenti hala,Nepotřebná konverzace,,
+npc_studenti_toaleta,Studenti,Toaleta,mluv studenti toaleta,"Předají hráči kontakty na studenty z vyššího ročníku.",Kontakty,
+npc_studenti_knihovna,Studenti,Knihovna,mluv studenti knihovna,"Ze stresu neodpoví; hráč ztratí auru.",,Při rozhovoru hráč ztratí auru.
+npc_knihovnik,Knihovník,Knihovna,mluv knihovnik,"Řekne hráči, že se v knihovně nesmí mluvit.",,
+npc_dozorce,Dozorce,Dvůr,mluv dozorce,"Hlídá studenty. Hráč ho musí odlákát, aby mohl postoupit do zkoušející třídy.",,"Předání fantasy knihy ho odradí."
+npc_studenti_dvur,Studenti,Dvůr,mluv studenti dvur,"Dají hráči tipy, jak opisovat, prozradí, že dozorce má rád fantasy knihy, a pomohou s vloupáním do zkoušející třídy.",,
