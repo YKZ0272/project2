@@ -74,6 +74,31 @@ public class Predmet {
         System.out.println("Použití: " + pouziti);
     }
 
+    public static void ziskejPredmet(String predmetId,
+                                     Hrac hrac,
+                                     ArrayList<Predmet> predmety) {
+
+        Predmet nalezeny = predmety.stream()
+                .filter(p -> p.predmetId.equalsIgnoreCase(predmetId))
+                .findFirst()
+                .orElse(null);
+
+        if (nalezeny == null) {
+            System.out.println("Tento předmět se nepodařilo najít.");
+            return;
+        }
+
+        if (!nalezeny.lzeSebrat) {
+            System.out.println("Tento předmět nelze sebrat.");
+            return;
+        }
+
+        predmety.remove(nalezeny);
+        hrac.inventar.add(nalezeny);
+
+        System.out.println("Získal jsi: " + nalezeny.nazev);
+    }
+
     public static void pouzijNaNPC(Hrac hrac, String nazevPredmetu, String npcId) {
 
         if (!npcId.equalsIgnoreCase("dozorce")) {

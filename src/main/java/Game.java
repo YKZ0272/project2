@@ -186,20 +186,65 @@ public class Game {
                 System.out.println("- konec");
 
             } else if (prikaz.toLowerCase().startsWith("jdi ")) {
-
                 String cil = prikaz.substring(4).trim();
+
+                String puvodniLokalita = hrac.aktualniLokalita;
+
                 hrac.prejdiDoLokace(cil, lokace);
 
-            } else if (prikaz.equalsIgnoreCase("prozkoumej")) {
+                if (!puvodniLokalita.equalsIgnoreCase(hrac.aktualniLokalita)) {
+                    hrac.vypisObsahLokace(predmety, npc, lokace);
+                }
 
-                hrac.prozkoumej(lokace, predmety);
 
             } else if (prikaz.toLowerCase().startsWith("prohledni ")) {
-
                 String nazev = prikaz.substring(10).trim();
-                hrac.prohledniPredmet(nazev, predmety);
 
-            } else if (prikaz.toLowerCase().startsWith("seber ")) {
+                if (nazev.equalsIgnoreCase("kos")
+                        || nazev.equalsIgnoreCase("koš")) {
+
+                    if (!hrac.aktualniLokalita.equalsIgnoreCase("hala")) {
+                        System.out.println("Tento koš se tady nenachází.");
+                    } else {
+                        Predmet.ziskejPredmet(
+                                "tahak_matematika", hrac, predmety
+                        );
+                    }
+
+                } else if (nazev.equalsIgnoreCase("stul")
+                        || nazev.equalsIgnoreCase("stůl")) {
+
+                    if (!hrac.aktualniLokalita.equalsIgnoreCase("trida")) {
+                        System.out.println("Tento stůl se tady nenachází.");
+                    } else {
+                        hrac.stulProhledan = true;
+
+                        System.out.println("Prohledal jsi učitelský stůl.");
+                        System.out.println("Na stole vidíš:");
+
+                        boolean necoNaStole = false;
+
+                        for (Predmet predmet : predmety) {
+                            if (predmet.vychoziLokalita.equalsIgnoreCase("trida")
+                                    && (predmet.predmetId.equalsIgnoreCase("pero")
+                                    || predmet.predmetId.equalsIgnoreCase("klic_kabinet"))) {
+
+                                System.out.println("- " + predmet.nazev);
+                                necoNaStole = true;
+                            }
+                        }
+
+                        if (!necoNaStole) {
+                            System.out.println("Na stole už nic není.");
+                        }
+                    }
+
+                } else {
+                    hrac.prohledniPredmet(nazev, predmety);
+                }
+
+
+        } else if (prikaz.toLowerCase().startsWith("seber ")) {
 
                 String nazev = prikaz.substring(6).trim();
                 hrac.seberPredmet(nazev, predmety);

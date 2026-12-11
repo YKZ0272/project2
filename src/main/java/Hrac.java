@@ -1,3 +1,4 @@
+
 import java.util.ArrayList;
 
 public class Hrac {
@@ -6,12 +7,14 @@ public class Hrac {
     ArrayList<Predmet> inventar;
     boolean dozorceOdlakan;
     boolean kabinetOtevren;
+    boolean stulProhledan;
 
     public Hrac() {
         aktualniLokalita = "hala";
         inventar = new ArrayList<>();
         dozorceOdlakan = false;
         kabinetOtevren = false;
+        stulProhledan = false;
     }
 
     public void pridejPredmet(Predmet predmet) {
@@ -112,10 +115,72 @@ public class Hrac {
 
         System.out.println("Předměty v okolí:");
 
-        predmety.stream()
-                .filter(p -> p.vychoziLokalita.equalsIgnoreCase(aktualniLokalita))
-                .filter(p -> p.lzeSebrat)
-                .forEach(p -> System.out.println("- " + p.nazev));
+        boolean maPredmety = false;
+
+        for (Predmet predmet : predmety) {
+            if (predmet.vychoziLokalita.equalsIgnoreCase(aktualniLokalita)
+                    && predmet.lzeSebrat
+                    && (stulProhledan
+                    || (!predmet.predmetId.equalsIgnoreCase("klic_kabinet")
+                    && !predmet.predmetId.equalsIgnoreCase("pero")))) {
+
+                System.out.println("- " + predmet.nazev);
+                maPredmety = true;
+            }
+        }
+
+        if (!maPredmety) {
+            System.out.println("Žádné volně dostupné předměty.");
+        }
+    }
+
+    public void vypisObsahLokace(ArrayList<Predmet> predmety,
+                                 ArrayList<NPC> npc,
+                                 ArrayList<Lokace> lokace) {
+
+        System.out.println("Předměty v místnosti:");
+
+        boolean maPredmety = false;
+
+        for (Predmet predmet : predmety) {
+            if (predmet.vychoziLokalita.equalsIgnoreCase(aktualniLokalita)
+                    && predmet.lzeSebrat
+                    && (stulProhledan
+                    || (!predmet.predmetId.equalsIgnoreCase("klic_kabinet")
+                    && !predmet.predmetId.equalsIgnoreCase("pero")))) {
+
+                System.out.println("- " + predmet.nazev);
+                maPredmety = true;
+            }
+        }
+
+        if (!maPredmety) {
+            System.out.println("Žádné volně dostupné předměty.");
+        }
+
+        String nazevAktualniLokace = "";
+
+        for (Lokace lokalita : lokace) {
+            if (lokalita.lokalitaId.equalsIgnoreCase(aktualniLokalita)) {
+                nazevAktualniLokace = lokalita.nazev;
+                break;
+            }
+        }
+
+        System.out.println("Postavy v místnosti:");
+
+        boolean maNPC = false;
+
+        for (NPC postava : npc) {
+            if (postava.lokalita.equalsIgnoreCase(nazevAktualniLokace)) {
+                System.out.println("- " + postava.jmeno);
+                maNPC = true;
+            }
+        }
+
+        if (!maNPC) {
+            System.out.println("Nikdo tu není.");
+        }
     }
 
     public void prohledniPredmet(String nazev, ArrayList<Predmet> predmety) {
@@ -146,13 +211,23 @@ public class Hrac {
             return;
         }
 
+        if ((nalezeny.predmetId.equalsIgnoreCase("klic_kabinet")
+                || nalezeny.predmetId.equalsIgnoreCase("pero"))
+                && !stulProhledan) {
+            System.out.println("Nejdřív musíš prohledat učitelský stůl.");
+            return;
+        }
+
         nalezeny.vypisInformace();
     }
 
     public void seberPredmet(String nazev, ArrayList<Predmet> predmety) {
 
         Predmet nalezeny = predmety.stream()
-                .filter(p -> p.nazev.equalsIgnoreCase(nazev))
+                .filter(p -> p.nazev.equalsIgnoreCase(nazev)
+                        || p.nazev.toLowerCase().startsWith(nazev.toLowerCase())
+                        || p.predmetId.equalsIgnoreCase(nazev)
+                        || p.predmetId.toLowerCase().startsWith(nazev.toLowerCase()))
                 .filter(p -> p.vychoziLokalita.equalsIgnoreCase(aktualniLokalita))
                 .filter(p -> p.lzeSebrat)
                 .findFirst()
@@ -160,6 +235,13 @@ public class Hrac {
 
         if (nalezeny == null) {
             System.out.println("Tento předmět zde nemůžeš sebrat.");
+            return;
+        }
+
+        if ((nalezeny.predmetId.equalsIgnoreCase("klic_kabinet")
+                || nalezeny.predmetId.equalsIgnoreCase("pero"))
+                && !stulProhledan) {
+            System.out.println("Nejdřív musíš prohledat učitelský stůl.");
             return;
         }
 
