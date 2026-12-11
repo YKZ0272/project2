@@ -118,6 +118,37 @@ public class Hrac {
                 .forEach(p -> System.out.println("- " + p.nazev));
     }
 
+    public void prohledniPredmet(String nazev, ArrayList<Predmet> predmety) {
+
+        Predmet nalezeny = null;
+
+        for (Predmet predmet : inventar) {
+            if (predmet.nazev.equalsIgnoreCase(nazev)
+                    || predmet.predmetId.equalsIgnoreCase(nazev)) {
+                nalezeny = predmet;
+                break;
+            }
+        }
+
+        if (nalezeny == null) {
+            for (Predmet predmet : predmety) {
+                if ((predmet.nazev.equalsIgnoreCase(nazev)
+                        || predmet.predmetId.equalsIgnoreCase(nazev))
+                        && aktualniLokalita.equalsIgnoreCase(predmet.vychoziLokalita)) {
+                    nalezeny = predmet;
+                    break;
+                }
+            }
+        }
+
+        if (nalezeny == null) {
+            System.out.println("Tento předmět zde není k nalezení.");
+            return;
+        }
+
+        nalezeny.vypisInformace();
+    }
+
     public void seberPredmet(String nazev, ArrayList<Predmet> predmety) {
 
         Predmet nalezeny = predmety.stream()
@@ -136,6 +167,31 @@ public class Hrac {
         predmety.remove(nalezeny);
 
         System.out.println("Sebral jsi: " + nalezeny.nazev);
+    }
+
+    public void polozPredmet(String nazev, ArrayList<Predmet> predmety) {
+
+        Predmet nalezeny = inventar.stream()
+                .filter(p -> p.nazev.equalsIgnoreCase(nazev)
+                        || p.predmetId.equalsIgnoreCase(nazev))
+                .findFirst()
+                .orElse(null);
+
+        if (nalezeny == null) {
+            System.out.println("Tento předmět nemáš v inventáři.");
+            return;
+        }
+
+        if (nalezeny.predmetId.equalsIgnoreCase("telefon")) {
+            System.out.println("Nikdo se zdravou hlavou by neodložil telefon!");
+            return;
+        }
+
+        inventar.remove(nalezeny);
+        nalezeny.vychoziLokalita = aktualniLokalita;
+        predmety.add(nalezeny);
+
+        System.out.println("Položil jsi: " + nalezeny.nazev);
     }
 
     public void pouzijPredmet(String nazevPredmetu, ArrayList<Predmet> predmety) {

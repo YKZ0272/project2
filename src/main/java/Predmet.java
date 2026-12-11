@@ -68,6 +68,12 @@ public class Predmet {
         System.out.println("Studenti ti poslali tahák programování!");
     }
 
+    public void vypisInformace() {
+        System.out.println("Předmět: " + nazev);
+        System.out.println(popis);
+        System.out.println("Použití: " + pouziti);
+    }
+
     public static void pouzijNaNPC(Hrac hrac, String nazevPredmetu, String npcId) {
 
         if (!npcId.equalsIgnoreCase("dozorce")) {
