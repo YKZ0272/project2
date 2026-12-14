@@ -1,19 +1,20 @@
 
+import java.io.BufferedReader;
 import java.io.IOException;
+import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
-import java.util.Scanner;
+import java.util.Optional;
 
 public class Game {
 
-    private Hrac hrac;
-    private ArrayList<Lokace> lokace;
-    private ArrayList<Predmet> predmety;
-    private ArrayList<NPC> npc;
+    private final Hrac hrac;
+    private final List<Lokace> lokace;
+    private final List<Predmet> predmety;
+    private final List<NPC> npc;
+    private final HerniDataLoader nacitacDat;
+    private final UlozeniHry ulozeni;
 
     private boolean hraSkoncila;
     private boolean tahakMatematikaOdhalen;
@@ -23,26 +24,25 @@ public class Game {
         lokace = new ArrayList<>();
         predmety = new ArrayList<>();
         npc = new ArrayList<>();
-
+        nacitacDat = new HerniDataLoader();
+        ulozeni = new UlozeniHry();
         hraSkoncila = false;
         tahakMatematikaOdhalen = false;
     }
 
-    public static void main(String[] args) throws IOException {
-        Game hra = new Game();
-        hra.spustHru();
-    }
-
-    public void spustHru() throws IOException {
-
-        nactiLokace();
-        nactiPredmety();
-        nactiNPC();
+    public void spustHru() {
+        try {
+            lokace.addAll(nacitacDat.nactiLokace());
+            predmety.addAll(nacitacDat.nactiPredmety());
+            npc.addAll(nacitacDat.nactiNPC());
+        } catch (IOException e) {
+            System.out.println("Hru se nepodarilo spustit: " + e.getMessage());
+            return;
+        }
 
         Predmet telefon = najdiPredmet("telefon");
-
         if (telefon == null) {
-            System.out.println("Chyba: V predmety.csv chybí telefon.");
+            System.out.println("Chyba: V predmety.csv chybi telefon.");
             return;
         }
 
@@ -59,95 +59,167 @@ public class Game {
         prozkoumejAktualniLokaci();
         hrac.vypisDostupneLokace(lokace);
 
-        Scanner vstup = new Scanner(System.in);
+        // BufferedReader nacita vstup po jednotlivych radcich.
+        BufferedReader vstup = new BufferedReader(
+                new InputStreamReader(System.in, StandardCharsets.UTF_8));
 
-        while (!hraSkoncila && vstup.hasNextLine()) {
+        try {
+            while (!hraSkoncila) {
+                System.out.print("> ");
+                String prikaz = vstup.readLine();
+                if (prikaz == null) {
+                    break;
+                }
 
-            System.out.print("> ");
-            String prikaz = vstup.nextLine().trim();
-
-            if (prikaz.isEmpty()) {
-                continue;
+                prikaz = prikaz.trim();
+                if (!prikaz.isEmpty()) {
+                    zpracujPrikaz(prikaz);
+                }
             }
-
-            zpracujPrikaz(prikaz);
+        } catch (IOException e) {
+            System.out.println("Nepodarilo se nacist vstup: " + e.getMessage());
         }
     }
 
     private void zpracujPrikaz(String prikaz) {
+        String prikazMale = TextUtils.normalizuj(prikaz);
+        String[] casti = prikazMale.split("\\s+", 2);
+        String argument = casti.length > 1 ? casti[1].trim() : "";
+        Prikaz akce = Prikaz.najdi(casti[0]);
 
-        String prikazMale = prikaz.toLowerCase(Locale.ROOT);
-
-        if (prikazMale.equals("konec")) {
-
-            hraSkoncila = true;
-            System.out.println("Hru jsi ukončil.");
-
-        } else if (prikazMale.equals("napoveda")
-                || prikazMale.equals("pomoc")) {
-
-            vypisNapovedu();
-
-        } else if (prikazMale.equals("inventar")) {
-
-            hrac.vypisInventar();
-
-        } else if (prikazMale.equals("prozkoumej")
-                || prikazMale.equals("prohledni")) {
-
-            prozkoumejAktualniLokaci();
-
-        } else if (prikazMale.equals("jdi domu")) {
-
-            if (hrac.prejdiDomu()) {
-
-                System.out.println("Rozhodl ses jít domů.");
-                System.out.println("První den skončil.");
-                System.out.println();
-                System.out.println("Nastal druhý den. Denis se vrací do školy.");
-                System.out.println("Nacházíš se ve vstupní hale.");
-
+        switch (akce) {
+            case KONEC:
+                hraSkoncila = true;
+                System.out.println("Ukončuješ hru.");
+                break;
+            case NAPOVEDA:
+                vypisNapovedu();
+                break;
+            case INVENTAR:
+                hrac.vypisInventar();
+                break;
+            case PROZKOUMEJ:
                 prozkoumejAktualniLokaci();
-                hrac.vypisDostupneLokace(lokace);
+                break;
+            case PROHLEDNI:
+                if (argument.isEmpty()) {
+                    prozkoumejAktualniLokaci();
+                } else {
+                    prohledniObjekt(argument);
+                }
+                break;
+            case JDI:
+                zpracujPohyb(argument);
+                break;
+            case SEBER:
+                seberPredmet(argument);
+                break;
+            case POLOZ:
+                hrac.polozPredmet(argument, lokace, predmety);
+                break;
+            case POUZIJ:
+                zpracujPouziti(argument);
+                break;
+            case ZVOL:
+                zpracujVyberMista(argument);
+                break;
+            case MLUV:
+                zpracujRozhovor(prikaz);
+                break;
+            case ULOZ:
+                ulozHru();
+                break;
+            case NACTI:
+                nactiHru();
+                break;
+            default:
+                System.out.println("Denis ti nerozumí. Napiš 'napoveda' pro seznam příkazů.");
+                break;
+        }
+    }
+
+    private void ulozHru() {
+        try {
+            ulozeni.uloz(hrac, lokace, predmety, npc, tahakMatematikaOdhalen);
+            System.out.println("Hra byla uložena do souboru: " + ulozeni.getCesta());
+        } catch (IOException e) {
+            System.out.println("Hru se nepodařilo uložit: " + e.getMessage());
+        }
+    }
+
+    private void nactiHru() {
+        try {
+            Optional<Boolean> vysledek = ulozeni.nacti(hrac, lokace, predmety, npc);
+            if (!vysledek.isPresent()) {
+                System.out.println("Zatím nemáš žádnou uloženou hru. Použij nejdřív příkaz 'uloz'.");
+                return;
             }
 
-        } else if (prikazMale.startsWith("jdi ")) {
+            tahakMatematikaOdhalen = vysledek.get();
+            System.out.println("Uložená hra byla načtena.");
+            prozkoumejAktualniLokaci();
+            hrac.vypisDostupneLokace(lokace);
+        } catch (IOException e) {
+            System.out.println("Uloženou hru se nepodařilo načíst: " + e.getMessage());
+        }
+    }
 
-            String cil = prikaz.substring(4).trim();
-            String puvodniLokace = hrac.aktualniLokalita;
+    private void zpracujPohyb(String cil) {
 
-            hrac.prejdiDoLokace(cil, lokace, npc, predmety);
+        switch (cil) {
 
-            if (!puvodniLokace.equals(hrac.aktualniLokalita)) {
+            case "domu":
 
-                if (hrac.getDen() >= 2
-                        && hrac.aktualniLokalita.equalsIgnoreCase("zkousejici_trida")) {
+                if (hrac.prejdiDomu()) {
 
-                    vyhodnotZkousku();
-
-                } else {
+                    System.out.println("Rozhodl ses jít domů.");
+                    System.out.println("První den skončil.");
+                    System.out.println();
+                    System.out.println("Nastal druhý den. Denis se vrací do školy.");
+                    System.out.println("Nacházíš se ve vstupní hale.");
 
                     prozkoumejAktualniLokaci();
                     hrac.vypisDostupneLokace(lokace);
                 }
-            }
+                break;
 
-        } else if (prikazMale.startsWith("prohledni ")) {
+            case "":
+                System.out.println("Kam chceš jít? Upřesni prosím.");
+                break;
 
-            prohledniObjekt(prikaz.substring(10).trim());
+            default:
 
-        } else if (prikazMale.startsWith("seber ")
-                || prikazMale.startsWith("vezmi ")) {
+                String puvodniLokace = hrac.getAktualniLokalita();
 
-            int mezera = prikaz.indexOf(' ');
-            String nazev = prikaz.substring(mezera + 1).trim();
+                hrac.prejdiDoLokace(cil, lokace, npc, predmety);
 
-            String normalizovany = normalizuj(nazev).replace(' ', '_');
+                if (!puvodniLokace.equals(hrac.getAktualniLokalita())) {
 
-            if (normalizovany.equals("tahak")
-                    || normalizovany.equals("tahak_matematika")) {
+                    if (hrac.getDen() >= 2
+                            && hrac.getAktualniLokalita().equalsIgnoreCase("zkousejici_trida")) {
 
-                if (!hrac.aktualniLokalita.equalsIgnoreCase("hala")) {
+                        vyhodnotZkousku();
+
+                    } else {
+
+                        prozkoumejAktualniLokaci();
+                        hrac.vypisDostupneLokace(lokace);
+                    }
+                }
+                break;
+        }
+    }
+
+    private void seberPredmet(String nazev) {
+
+        String normalizovany = TextUtils.normalizuj(nazev).replace(' ', '_');
+
+        switch (normalizovany) {
+
+            case "tahak":
+            case "tahak_matematika":
+
+                if (!hrac.getAktualniLokalita().equalsIgnoreCase("hala")) {
                     System.out.println("Tahák matematika se tady nenachází.");
 
                 } else if (!tahakMatematikaOdhalen) {
@@ -156,79 +228,97 @@ public class Game {
                 } else {
                     hrac.seberPredmet("tahak_matematika", predmety);
                 }
+                break;
 
-            } else {
+            default:
                 hrac.seberPredmet(nazev, predmety);
-            }
+                break;
+        }
+    }
 
-        } else if (prikazMale.startsWith("poloz ")) {
+    private void zpracujPouziti(String argument) {
 
-            hrac.polozPredmet(
-                    prikaz.substring(6).trim(),
-                    lokace,
-                    predmety
-            );
+        switch (argument) {
 
-        } else if (prikazMale.equals("pouzij telefon na volat")) {
+            case "telefon na volat":
+                hrac.pouzijAkciPredmetu("telefon", "volat", predmety);
+                break;
 
-            hrac.pouzijAkciPredmetu("telefon", "volat", predmety);
+            case "telefon na fotit":
+                hrac.pouzijAkciPredmetu("telefon", "fotit", predmety);
+                break;
 
-        } else if (prikazMale.equals("pouzij telefon na fotit")) {
+            case "pocitac":
+                hrac.pouzijPocitac("", predmety);
+                break;
 
-            hrac.pouzijAkciPredmetu("telefon", "fotit", predmety);
+            case "pocitac na prohlizec":
+                hrac.pouzijPocitac("prohlizec", predmety);
+                break;
 
-        } else if (prikazMale.equals("pouzij pocitac")) {
+            case "pocitac na soubory":
+                hrac.pouzijPocitac("soubory", predmety);
+                break;
 
-            hrac.pouzijPocitac("", predmety);
+            default:
 
-        } else if (prikazMale.equals("pouzij pocitac na prohlizec")) {
+                int oddelovac = argument.indexOf(" na ");
 
-            hrac.pouzijPocitac("prohlizec", predmety);
+                if (oddelovac >= 0) {
 
-        } else if (prikazMale.equals("pouzij pocitac na soubory")) {
+                    String nazevPredmetu = argument.substring(0, oddelovac).trim();
+                    String nazevCile = argument.substring(oddelovac + 4).trim();
 
-            hrac.pouzijPocitac("soubory", predmety);
+                    hrac.pouzijPredmetNaCil(
+                            nazevPredmetu,
+                            nazevCile,
+                            npc,
+                            predmety
+                    );
 
-        } else if (prikazMale.startsWith("zvol misto ")) {
+                } else if (!argument.isEmpty()) {
 
-            String pozice = prikaz.substring(11).trim();
-            hrac.vyberMistoZasedacihoPoradku(pozice, predmety);
+                    hrac.pouzijPredmet(argument, lokace);
 
-        } else if (prikazMale.startsWith("pouzij ")
-                && prikazMale.contains(" na ")) {
+                } else {
 
-            String[] casti = prikaz.substring(7).split(" na ", 2);
+                    System.out.println("Jaký předmět chceš použít?");
+                }
+                break;
+        }
+    }
 
-            if (casti.length == 2) {
-                hrac.pouzijPredmetNaCil(
-                        casti[0].trim(),
-                        casti[1].trim(),
-                        npc,
-                        predmety
-                );
-            } else {
-                System.out.println("Neplatný příkaz.");
-            }
+    private void zpracujVyberMista(String argument) {
 
-        } else if (prikazMale.startsWith("pouzij ")) {
+        String[] casti = argument.split("\\s+", 2);
 
-            String nazev = prikaz.substring(7).trim();
-            hrac.pouzijPredmet(nazev, lokace);
+        switch (casti[0]) {
 
-        } else if (prikazMale.startsWith("mluv ")) {
+            case "misto":
 
-            boolean melPlanek = hrac.maZiskanyPredmet("skolni_planek");
+                if (casti.length < 2) {
+                    System.out.println("Vyber místo: predni, prostredni nebo zadni.");
+                    return;
+                }
 
-            hrac.mluvSNPC(prikaz, npc, predmety, lokace);
+                hrac.vyberMistoZasedacihoPoradku(casti[1], predmety);
+                break;
 
-            if (!melPlanek && hrac.maZiskanyPredmet("skolni_planek")) {
-                prozkoumejAktualniLokaci();
-                hrac.vypisDostupneLokace(lokace);
-            }
+            default:
+                System.out.println("Neznámý příkaz. Použij: zvol misto [pozice].");
+                break;
+        }
+    }
 
-        } else {
+    private void zpracujRozhovor(String prikaz) {
 
-            System.out.println("Denis ti nerozumí. Napiš 'napoveda' pro seznam příkazů.");
+        boolean melPlanek = hrac.maZiskanyPredmet("skolni_planek");
+
+        hrac.mluvSNPC(prikaz, npc, predmety, lokace);
+
+        if (!melPlanek && hrac.maZiskanyPredmet("skolni_planek")) {
+            prozkoumejAktualniLokaci();
+            hrac.vypisDostupneLokace(lokace);
         }
     }
 
@@ -242,14 +332,14 @@ public class Game {
 
         for (Predmet predmet : predmety) {
 
-            boolean predmetZiskan = hrac.maZiskanyPredmet(predmet.predmetId);
+            boolean predmetZiskan = hrac.maZiskanyPredmet(predmet.getId());
 
-            if (predmet.predmetId.equalsIgnoreCase("test")
-                    || predmet.predmetId.equalsIgnoreCase("vyfoceny_test")) {
+            if (predmet.getId().equalsIgnoreCase("test")
+                    || predmet.getId().equalsIgnoreCase("vyfoceny_test")) {
                 predmetZiskan = hrac.maVyfocenyTest();
             }
 
-            if (predmet.nutnyProHru && !predmetZiskan) {
+            if (predmet.jeNutnyProHru() && !predmetZiskan) {
                 vseSplneno = false;
             }
         }
@@ -278,7 +368,6 @@ public class Game {
 
         hraSkoncila = true;
 
-        System.out.println();
         System.out.println();
         System.out.println("========================================");
         System.out.println("          CHEAT or repeat!");
@@ -333,7 +422,7 @@ public class Game {
 
     private void vypisPostavyVLokaci() {
 
-        Lokace aktualni = najdiLokaciPodleIdNeboNazvu(hrac.aktualniLokalita);
+        Lokace aktualni = najdiLokaciPodleIdNeboNazvu(hrac.getAktualniLokalita());
 
         if (aktualni == null) {
             return;
@@ -343,8 +432,8 @@ public class Game {
 
         for (NPC postava : npc) {
 
-            if (postava.lokalita.equalsIgnoreCase(aktualni.nazev)) {
-                postavyVOkoli.add(postava.jmeno);
+            if (postava.getLokalita().equalsIgnoreCase(aktualni.getNazev())) {
+                postavyVOkoli.add(postava.getNazev());
             }
         }
 
@@ -359,95 +448,110 @@ public class Game {
 
     private void prohledniObjekt(String nazev) {
 
-        String hledany = normalizuj(nazev);
+        String hledany = TextUtils.normalizuj(nazev);
 
-        if (hledany.equals("kos") || hledany.equals("odpadkovy kos")) {
+        switch (hledany) {
 
-            if (!hrac.aktualniLokalita.equalsIgnoreCase("hala")) {
-                System.out.println("Tento koš se tady nenachází.");
-                return;
-            }
+            case "kos":
+            case "odpadkovy kos":
 
-            if (hrac.maZiskanyPredmet("tahak_matematika")) {
-                System.out.println("V koši už nic dalšího není.");
-                return;
-            }
-
-            tahakMatematikaOdhalen = true;
-
-            System.out.println("Prohledal jsi odpadkový koš.");
-            System.out.println("Mezi odpadky se nachází Tahák matematika.");
-            System.out.println("Můžeš ho sebrat příkazem: seber tahak matematika");
-
-        } else if (hledany.equals("regaly")
-                || hledany.equals("knihovni regaly")) {
-
-            if (!hrac.aktualniLokalita.equalsIgnoreCase("knihovna")) {
-                System.out.println("Knihovní regály se tady nenacházejí.");
-                return;
-            }
-
-            System.out.println("Prohlédl sis knihovní regály.");
-
-            ArrayList<String> knihy = new ArrayList<>();
-
-            for (Predmet predmet : predmety) {
-
-                if (predmet.vychoziLokalita.equalsIgnoreCase("knihovna")
-                        && (predmet.predmetId.equalsIgnoreCase("kniha_fantasy")
-                        || predmet.predmetId.equalsIgnoreCase("kniha_romanticka")
-                        || predmet.predmetId.equalsIgnoreCase("kniha_krimi"))
-                        && !hrac.maZiskanyPredmet(predmet.predmetId)) {
-
-                    knihy.add(predmet.nazev);
+                if (!hrac.getAktualniLokalita().equalsIgnoreCase("hala")) {
+                    System.out.println("Tento koš se tady nenachází.");
+                    return;
                 }
-            }
 
-            System.out.println("V regálech tě zaujaly tyto knihy: "
-                    + String.join(", ", knihy));
+                if (hrac.maZiskanyPredmet("tahak_matematika")) {
+                    System.out.println("V koši už nic dalšího není.");
+                    return;
+                }
 
-        } else if (hledany.equals("stul")
-                || hledany.equals("ucitelsky stul")) {
+                tahakMatematikaOdhalen = true;
 
-            if (hrac.aktualniLokalita.equalsIgnoreCase("trida")) {
+                System.out.println("Prohledal jsi odpadkový koš.");
+                System.out.println("Mezi odpadky se nachází Tahák matematika.");
+                System.out.println("Můžeš ho sebrat příkazem: seber tahak matematika");
+                break;
 
-                System.out.println("Prohledal jsi učitelský stůl.");
+            case "regaly":
+            case "knihovni regaly":
+
+                if (!hrac.getAktualniLokalita().equalsIgnoreCase("knihovna")) {
+                    System.out.println("Knihovní regály se tady nenacházejí.");
+                    return;
+                }
+
+                System.out.println("Prohlédl sis knihovní regály.");
+
+                ArrayList<String> knihy = new ArrayList<>();
 
                 for (Predmet predmet : predmety) {
 
-                    if (predmet.vychoziLokalita.equalsIgnoreCase("trida")
-                            && !hrac.maZiskanyPredmet(predmet.predmetId)
-                            && predmet.lzeSebrat) {
+                    if (predmet.getVychoziLokalita().equalsIgnoreCase("knihovna")
+                            && (predmet.getId().equalsIgnoreCase("kniha_fantasy")
+                            || predmet.getId().equalsIgnoreCase("kniha_romanticka")
+                            || predmet.getId().equalsIgnoreCase("kniha_krimi"))
+                            && !hrac.maZiskanyPredmet(predmet.getId())) {
 
-                        System.out.println("- " + predmet.nazev);
+                        knihy.add(predmet.getNazev());
                     }
                 }
 
-            } else if (hrac.aktualniLokalita.equalsIgnoreCase("kabinet")) {
-
-                System.out.println("Prohledal jsi stůl v kabinetu.");
-                System.out.println("Na stole se nachází zadání testu.");
-                System.out.println("Můžeš ho vyfotit telefonem.");
-
-            } else if (hrac.aktualniLokalita.equalsIgnoreCase("zkousejici_trida")) {
-
-                System.out.println("Prohledal jsi učitelský stůl.");
-
-                if (!hrac.maZiskanyPredmet("zasedaci_poradek")) {
-                    System.out.println("Na stole se nachází zasedací pořádek.");
-                    System.out.println("Můžeš ho sebrat příkazem: seber zasedaci poradek");
+                if (knihy.isEmpty()) {
+                    System.out.println("V regálech už tě nic dalšího nezaujme.");
                 } else {
-                    System.out.println("Zasedací pořádek už máš u sebe.");
+                    System.out.println("V regálech tě zaujaly tyto knihy: "
+                            + String.join(", ", knihy));
                 }
+                break;
 
-            } else {
+            case "stul":
+            case "ucitelsky stul":
 
-                System.out.println("Tento stůl se tady nenachází.");
-            }
+                switch (hrac.getAktualniLokalita()) {
 
-        } else {
+                    case "trida":
 
-            System.out.println("Takový objekt tady nemůžeš prohledat.");
+                        System.out.println("Prohledal jsi učitelský stůl.");
+
+                        for (Predmet predmet : predmety) {
+
+                            if (predmet.getVychoziLokalita().equalsIgnoreCase("trida")
+                                    && !hrac.maZiskanyPredmet(predmet.getId())
+                                    && predmet.lzeSebrat()) {
+
+                                System.out.println("- " + predmet.getNazev());
+                            }
+                        }
+                        break;
+
+                    case "kabinet":
+
+                        System.out.println("Prohledal jsi stůl v kabinetu.");
+                        System.out.println("Na stole se nachází zadání testu.");
+                        System.out.println("Můžeš ho vyfotit telefonem.");
+                        break;
+
+                    case "zkousejici_trida":
+
+                        System.out.println("Prohledal jsi učitelský stůl.");
+
+                        if (!hrac.maZiskanyPredmet("zasedaci_poradek")) {
+                            System.out.println("Na stole se nachází zasedací pořádek.");
+                            System.out.println("Můžeš ho sebrat příkazem: seber zasedaci poradek");
+                        } else {
+                            System.out.println("Zasedací pořádek už máš u sebe.");
+                        }
+                        break;
+
+                    default:
+                        System.out.println("Tento stůl se tady nenachází.");
+                        break;
+                }
+                break;
+
+            default:
+                System.out.println("Takový objekt tady nemůžeš prohledat.");
+                break;
         }
     }
 
@@ -471,138 +575,16 @@ public class Game {
         System.out.println("zvol misto [pozice] - výběr místa v učebně");
         System.out.println("mluv [postava] - rozhovor s postavou");
         System.out.println("inventar - zobrazení inventáře");
+        System.out.println("uloz - uložení aktuálního postupu");
+        System.out.println("nacti - načtení uloženého postupu");
         System.out.println("konec - ukončení hry");
         System.out.println();
-    }
-
-    private void nactiLokace() throws IOException {
-
-        List<String> radky = nactiCSV("lokality.csv");
-
-        for (int i = 1; i < radky.size(); i++) {
-
-            if (radky.get(i).isBlank()) {
-                continue;
-            }
-
-            String[] udaje = rozdelRadek(radky.get(i));
-
-            if (udaje.length < 5) {
-                throw new IOException("Chybný řádek v lokality.csv: " + (i + 1));
-            }
-
-            lokace.add(new Lokace(
-                    udaje[0],
-                    udaje[1],
-                    udaje[2],
-                    udaje[3],
-                    udaje[4]
-            ));
-        }
-    }
-
-    private void nactiPredmety() throws IOException {
-
-        List<String> radky = nactiCSV("predmety.csv");
-
-        for (int i = 1; i < radky.size(); i++) {
-
-            if (radky.get(i).isBlank()) {
-                continue;
-            }
-
-            String[] udaje = rozdelRadek(radky.get(i));
-
-            if (udaje.length < 9) {
-                throw new IOException("Chybný řádek v predmety.csv: " + (i + 1));
-            }
-
-            predmety.add(new Predmet(
-                    udaje[0],
-                    udaje[1],
-                    udaje[2],
-                    udaje[3],
-                    udaje[4],
-                    udaje[5].equalsIgnoreCase("ano"),
-                    udaje[6].equalsIgnoreCase("ano"),
-                    udaje[7],
-                    udaje[8].equalsIgnoreCase("ano")
-            ));
-        }
-    }
-
-    private void nactiNPC() throws IOException {
-
-        List<String> radky = nactiCSV("npc.csv");
-
-        for (int i = 1; i < radky.size(); i++) {
-
-            if (radky.get(i).isBlank()) {
-                continue;
-            }
-
-            String[] udaje = rozdelRadek(radky.get(i));
-
-            if (udaje.length < 7) {
-                throw new IOException("Chybný řádek v npc.csv: " + (i + 1));
-            }
-
-            npc.add(new NPC(
-                    udaje[0],
-                    udaje[1],
-                    udaje[2],
-                    udaje[3],
-                    udaje[4],
-                    udaje[5],
-                    udaje[6]
-            ));
-        }
-    }
-
-    private List<String> nactiCSV(String nazevSouboru) throws IOException {
-
-        Path cesta = Path.of("resources", nazevSouboru);
-
-        if (!Files.exists(cesta)) {
-            throw new IOException(
-                    "Soubor nebyl nalezen: " + cesta.toAbsolutePath()
-            );
-        }
-
-        return Files.readAllLines(cesta, StandardCharsets.UTF_8);
-    }
-
-    private String[] rozdelRadek(String radek) {
-
-        String[] hodnoty = radek.split(
-                ",(?=(?:[^\"]*\"[^\"]*\")*[^\"]*$)",
-                -1
-        );
-
-        for (int i = 0; i < hodnoty.length; i++) {
-
-            hodnoty[i] = hodnoty[i].trim();
-
-            if (hodnoty[i].startsWith("\"")
-                    && hodnoty[i].endsWith("\"")
-                    && hodnoty[i].length() >= 2) {
-
-                hodnoty[i] = hodnoty[i].substring(
-                        1,
-                        hodnoty[i].length() - 1
-                );
-
-                hodnoty[i] = hodnoty[i].replace("\"\"", "\"");
-            }
-        }
-
-        return hodnoty;
     }
 
     private Predmet najdiPredmet(String id) {
 
         return predmety.stream()
-                .filter(p -> p.predmetId.equalsIgnoreCase(id))
+                .filter(p -> p.getId().equalsIgnoreCase(id))
                 .findFirst()
                 .orElse(null);
     }
@@ -610,7 +592,7 @@ public class Game {
     private NPC najdiNPC(String id) {
 
         return npc.stream()
-                .filter(n -> n.npcId.equalsIgnoreCase(id))
+                .filter(n -> n.getNpcId().equalsIgnoreCase(id))
                 .findFirst()
                 .orElse(null);
     }
@@ -618,25 +600,10 @@ public class Game {
     private Lokace najdiLokaciPodleIdNeboNazvu(String hodnota) {
 
         return lokace.stream()
-                .filter(l -> normalizuj(l.lokalitaId).equals(normalizuj(hodnota))
-                        || normalizuj(l.nazev).equals(normalizuj(hodnota)))
+                .filter(l -> TextUtils.normalizuj(l.getLokalitaId()).equals(TextUtils.normalizuj(hodnota))
+                        || TextUtils.normalizuj(l.getNazev()).equals(TextUtils.normalizuj(hodnota)))
                 .findFirst()
                 .orElse(null);
     }
 
-    private String normalizuj(String text) {
-
-        if (text == null) {
-            return "";
-        }
-
-        return java.text.Normalizer.normalize(
-                        text,
-                        java.text.Normalizer.Form.NFD
-                )
-                .replaceAll("\\p{M}", "")
-                .replace('_', ' ')
-                .trim()
-                .toLowerCase(Locale.ROOT);
-    }
 }

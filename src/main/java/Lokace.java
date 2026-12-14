@@ -1,14 +1,10 @@
+import java.util.List;
 
-import java.util.ArrayList;
+public class Lokace extends HerniObjekt {
 
-public class Lokace {
-
-    String lokalitaId;
-    String nazev;
-    String popis;
-    String sousedniLokality;
-    String podminkaVstupu;
-
+    private final String popis;
+    private final String sousedniLokality;
+    private final String podminkaVstupu;
     private boolean kabinetOtevren;
 
     public Lokace(
@@ -18,17 +14,31 @@ public class Lokace {
             String sousedniLokality,
             String podminkaVstupu) {
 
-        this.lokalitaId = lokalitaId;
-        this.nazev = nazev;
+        super(lokalitaId, nazev);
         this.popis = popis;
         this.sousedniLokality = sousedniLokality;
         this.podminkaVstupu = podminkaVstupu;
         this.kabinetOtevren = false;
     }
 
-    public void prepniStavKabinetu() {
+    public String getLokalitaId() {
+        return getId();
+    }
 
-        if (!lokalitaId.equalsIgnoreCase("kabinet")) {
+    public String getPopis() {
+        return popis;
+    }
+
+    public String getSousedniLokality() {
+        return sousedniLokality;
+    }
+
+    public String getPodminkaVstupu() {
+        return podminkaVstupu;
+    }
+
+    public void prepniStavKabinetu() {
+        if (!getLokalitaId().equalsIgnoreCase("kabinet")) {
             return;
         }
 
@@ -45,9 +55,12 @@ public class Lokace {
         return kabinetOtevren;
     }
 
-    public boolean lzeVstoupit(NPC dozorce, int den, String odkud) {
+    void obnovStavKabinetu(boolean otevren) {
+        kabinetOtevren = otevren;
+    }
 
-        if (!lokalitaId.equalsIgnoreCase("zkousejici_trida")) {
+    public boolean lzeVstoupit(NPC dozorce, int den, String odkud) {
+        if (!getLokalitaId().equalsIgnoreCase("zkousejici_trida")) {
             return true;
         }
 
@@ -64,23 +77,20 @@ public class Lokace {
         return true;
     }
 
-    public boolean lzeOpustit(
-            ArrayList<Predmet> inventar,
-            ArrayList<Predmet> katalogPredmetu) {
-
-        if (!lokalitaId.equalsIgnoreCase("zkousejici_trida")) {
+    public boolean lzeOpustit(List<Predmet> inventar, List<Predmet> katalogPredmetu) {
+        if (!getLokalitaId().equalsIgnoreCase("zkousejici_trida")) {
             return true;
         }
 
         boolean maZasedaciPoradek = inventar.stream()
-                .anyMatch(p -> p.predmetId.equalsIgnoreCase("zasedaci_poradek"));
+                .anyMatch(predmet -> predmet.getId().equalsIgnoreCase("zasedaci_poradek"));
 
         if (!maZasedaciPoradek) {
             return true;
         }
 
         Predmet poradek = katalogPredmetu.stream()
-                .filter(p -> p.predmetId.equalsIgnoreCase("zasedaci_poradek"))
+                .filter(predmet -> predmet.getId().equalsIgnoreCase("zasedaci_poradek"))
                 .findFirst()
                 .orElse(null);
 

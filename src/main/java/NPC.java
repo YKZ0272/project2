@@ -1,17 +1,12 @@
+import java.util.List;
 
-import java.util.ArrayList;
-import java.text.Normalizer;
-import java.util.Locale;
+public class NPC extends HerniObjekt {
 
-public class NPC {
-
-    String npcId;
-    String jmeno;
-    String lokalita;
-    String prikaz;
-    String role;
-    String ziskanaPolozka;
-    String podminka;
+    private final String lokalita;
+    private final String prikaz;
+    private final String role;
+    private final String ziskanaPolozka;
+    private final String podminka;
 
     private boolean odlakan;
     private boolean uzMluvil;
@@ -25,22 +20,42 @@ public class NPC {
             String ziskanaPolozka,
             String podminka) {
 
-        this.npcId = npcId;
-        this.jmeno = jmeno;
+        super(npcId, jmeno);
         this.lokalita = lokalita;
         this.prikaz = prikaz;
         this.role = role;
         this.ziskanaPolozka = ziskanaPolozka;
         this.podminka = podminka;
-
         this.odlakan = false;
         this.uzMluvil = false;
     }
 
-    public void mluv(Hrac hrac, ArrayList<Predmet> predmety) {
+    public String getNpcId() {
+        return getId();
+    }
 
-        if (npcId.equalsIgnoreCase("npc_vratna")) {
+    public String getLokalita() {
+        return lokalita;
+    }
 
+    public String getPrikaz() {
+        return prikaz;
+    }
+
+    public String getRole() {
+        return role;
+    }
+
+    public String getZiskanaPolozka() {
+        return ziskanaPolozka;
+    }
+
+    public String getPodminka() {
+        return podminka;
+    }
+
+    public void mluv(Hrac hrac, List<Predmet> predmety) {
+        if (getNpcId().equalsIgnoreCase("npc_vratna")) {
             Predmet planek = najdiPredmet(predmety, ziskanaPolozka);
 
             if (planek == null) {
@@ -48,7 +63,7 @@ public class NPC {
                 return;
             }
 
-            if (hrac.maZiskanyPredmet(planek.predmetId)) {
+            if (hrac.maZiskanyPredmet(planek.getId())) {
                 System.out.println("Vrátná: Jedna mapa ti stačí! Šetříme papírem.");
                 return;
             }
@@ -59,19 +74,16 @@ public class NPC {
             return;
         }
 
-        if (npcId.equalsIgnoreCase("npc_dozorce")) {
-
+        if (getNpcId().equalsIgnoreCase("npc_dozorce")) {
             if (odlakan) {
                 System.out.println("Dozorce: Jenom ještě jednu kapitolu...");
             } else {
                 System.out.println(role);
             }
-
             return;
         }
 
-        if (npcId.equalsIgnoreCase("npc_studenti_knihovna")) {
-
+        if (getNpcId().equalsIgnoreCase("npc_studenti_knihovna")) {
             if (uzMluvil) {
                 System.out.println("Studenti se dál věnují svému učení a nereagují.");
                 return;
@@ -83,30 +95,25 @@ public class NPC {
             return;
         }
 
-        if (npcId.equalsIgnoreCase("npc_studenti_hala")) {
-
+        if (getNpcId().equalsIgnoreCase("npc_studenti_hala")) {
             System.out.println(role);
             uzMluvil = true;
             return;
         }
 
-        if (npcId.equalsIgnoreCase("npc_knihovnik")) {
-
+        if (getNpcId().equalsIgnoreCase("npc_knihovnik")) {
             System.out.println(role);
             uzMluvil = true;
             return;
         }
 
-        if (npcId.equalsIgnoreCase("npc_studenti_dvur")) {
-
+        if (getNpcId().equalsIgnoreCase("npc_studenti_dvur")) {
             System.out.println(role);
             uzMluvil = true;
             return;
         }
 
-        if (npcId.equalsIgnoreCase("npc_studenti_toaleta")
-                && uzMluvil) {
-
+        if (getNpcId().equalsIgnoreCase("npc_studenti_toaleta") && uzMluvil) {
             System.out.println("Studenti: Kontakty už máš. Hodně štěstí!");
             return;
         }
@@ -119,13 +126,12 @@ public class NPC {
         }
 
         Predmet novyPredmet = najdiPredmet(predmety, ziskanaPolozka);
-
         if (novyPredmet == null) {
             System.out.println("Předmět se nepodařilo najít.");
             return;
         }
 
-        if (hrac.maZiskanyPredmet(novyPredmet.predmetId)) {
+        if (hrac.maZiskanyPredmet(novyPredmet.getId())) {
             System.out.println("Tento předmět už jsi získal.");
             uzMluvil = true;
             return;
@@ -148,36 +154,22 @@ public class NPC {
         return uzMluvil;
     }
 
-    private Predmet najdiPredmet(
-            ArrayList<Predmet> predmety,
-            String hledany) {
+    void obnovStav(boolean odlakan, boolean uzMluvil) {
+        this.odlakan = odlakan;
+        this.uzMluvil = uzMluvil;
+    }
 
+    private Predmet najdiPredmet(List<Predmet> predmety, String hledany) {
         if (hledany == null || hledany.isBlank()) {
             return null;
         }
 
-        String hledanyText = normalizuj(hledany);
+        String hledanyText = TextUtils.normalizuj(hledany);
 
         return predmety.stream()
-                .filter(p -> normalizuj(p.nazev).equals(hledanyText)
-                        || normalizuj(p.predmetId).equals(hledanyText))
+                .filter(predmet -> TextUtils.normalizuj(predmet.getNazev()).equals(hledanyText)
+                        || TextUtils.normalizuj(predmet.getId()).equals(hledanyText))
                 .findFirst()
                 .orElse(null);
-    }
-
-    private String normalizuj(String text) {
-
-        if (text == null) {
-            return "";
-        }
-
-        return Normalizer.normalize(
-                        text,
-                        Normalizer.Form.NFD
-                )
-                .replaceAll("\\p{M}", "")
-                .replace('_', ' ')
-                .trim()
-                .toLowerCase(Locale.ROOT);
     }
 }

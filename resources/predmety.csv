@@ -1,4 +1,3 @@
-
 predmet_id,nazev,popis,vychozi_lokalita,ziskani,lze_sebrat,spotrebuje_se_po_pouziti,pouziti,nutny_pro_hru
 telefon,Telefon,"Denisův telefon; umožňuje fotografovat a volat.",hrac,"Hráč ho má automaticky na začátku.",ne,ne,"Fotit; volat studentům z vyššího ročníku.",ano
 tahak_matematika,Tahák matematika,"Tahák na matematiku nalezený v odpadkovém koši.",hala,"Prohledat koš.",ano,ne,"Pomáhá při testu z matematiky.",ano
