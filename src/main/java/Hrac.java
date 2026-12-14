@@ -187,7 +187,6 @@ public class Hrac {
         aktualniLokalita = cil.lokalitaId;
 
         System.out.println("Přesunul ses do lokace: " + cil.nazev);
-        System.out.println(cil.popis);
 
         if (den >= 2
                 && puvodniLokalita.equalsIgnoreCase("zkousejici_trida")) {
@@ -518,9 +517,27 @@ public class Hrac {
             return;
         }
 
+        String normalizovanyPrikaz = normalizuj(prikaz);
+
+        String hledanaPostava = normalizovanyPrikaz
+                .replaceFirst("^mluv\\s+", "")
+                .trim();
+
         NPC nalezeneNPC = npc.stream()
-                .filter(n -> normalizuj(n.prikaz).equals(normalizuj(prikaz)))
                 .filter(n -> normalizuj(n.lokalita).equals(normalizuj(aktualni.nazev)))
+                .filter(n -> {
+
+                    String jmeno = normalizuj(n.jmeno);
+                    String id = normalizuj(n.npcId);
+                    String prikazNPC = normalizuj(n.prikaz);
+
+                    String alias = prikazNPC.replaceFirst("^mluv\\s+", "").trim();
+
+                    return jmeno.equals(hledanaPostava)
+                            || id.equals(hledanaPostava)
+                            || alias.equals(hledanaPostava)
+                            || alias.startsWith(hledanaPostava + " ");
+                })
                 .findFirst()
                 .orElse(null);
 
