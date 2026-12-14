@@ -5,4 +5,4 @@ npc_studenti_toaleta,Studenti,Toaleta,mluv studenti toaleta,"Studenti ti předaj
 npc_studenti_knihovna,Studenti,Knihovna,mluv studenti knihovna,"Studenti jsou ze stresu nervózní a nechtějí se bavit.",,"Při rozhovoru hráč ztratí auru."
 npc_knihovnik,Knihovník,Knihovna,mluv knihovnik,"Knihovník tě upozorní že se v knihovně nesmí mluvit.",,
 npc_dozorce,Dozorce,Dvůr,mluv dozorce,"Dozorce hlídá studenty a nechce nikoho pustit do zkoušející třídy.",,"Předání fantasy knihy ho odradí."
-npc_studenti_dvur,Studenti,Dvůr,mluv studenti dvur,"Studenti ti poradí jak odvést pozornost dozorce a dostat se do zkoušející třídy.",,
+npc_studenti_dvur,Studenti,Dvůr,mluv studenti dvur,"Dozorce miluje fantasy. Dej mu fantasy knihu a přestane hlídat. Ve zkoušející třídě změň místo na přední lavici a potom zasedací pořádek vrať.",,

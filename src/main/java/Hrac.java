@@ -1,4 +1,3 @@
-
 import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.Locale;
@@ -106,21 +105,6 @@ public class Hrac {
             return;
         }
 
-        if (aktualniLokalita.equalsIgnoreCase("kabinet")) {
-
-            if (!maVyfocenyTest()) {
-                System.out.println("Nejdřív musíš vyfotit test.");
-                return;
-            }
-
-            Lokace kabinet = najdiLokaci(lokace, "kabinet");
-
-            if (kabinet != null && kabinet.jeKabinetOtevren()) {
-                System.out.println("Nejdřív kabinet zamkni.");
-                return;
-            }
-        }
-
         if (aktualniLokalita.equalsIgnoreCase("zkousejici_trida")
                 && maPredmet("zasedaci_poradek")) {
 
@@ -130,7 +114,7 @@ public class Hrac {
             );
 
             if (poradek == null || !poradek.jeZasedaciPoradekVracen()) {
-                System.out.println("Nejdřív vrať zasedací pořádek příkazem 'poloz zasedaci poradek'.");
+                System.out.println("Zasedací pořádek není v původním stavu.");
                 return;
             }
         }
@@ -153,12 +137,12 @@ public class Hrac {
         if (cil.lokalitaId.equalsIgnoreCase("kabinet")) {
 
             if (!maPredmet("klic_kabinet")) {
-                System.out.println("Dveře kabinetu jsou zamčené. Potřebuješ učitelský klíč.");
+                System.out.println("Dveře kabinetu jsou zamčené.");
                 return;
             }
 
             if (!cil.jeKabinetOtevren()) {
-                System.out.println("Kabinet je zamčený. Nejdřív ho odemkni klíčem.");
+                System.out.println("Dveře kabinetu jsou zamčené.");
                 return;
             }
         }
@@ -166,19 +150,19 @@ public class Hrac {
         if (cil.lokalitaId.equalsIgnoreCase("zkousejici_trida")) {
 
             if (den == 1 && !aktualniLokalita.equalsIgnoreCase("dvur")) {
-                System.out.println("První den se do zkoušející třídy dostaneš pouze přes dvůr.");
+                System.out.println("Do zkoušející třídy se nyní nedostaneš.");
                 return;
             }
 
             if (den >= 2 && !aktualniLokalita.equalsIgnoreCase("trida")) {
-                System.out.println("Druhý den se do zkoušející třídy dostaneš přes běžnou třídu.");
+                System.out.println("Tudy se do zkoušející třídy nedostaneš.");
                 return;
             }
 
             NPC dozorce = najdiNPC(npc, "npc_dozorce");
 
             if (!cil.lzeVstoupit(dozorce, den)) {
-                System.out.println("Dozorce ti blokuje cestu!");
+                System.out.println("Dozorce ti zastoupil cestu.");
                 return;
             }
         }
@@ -206,19 +190,19 @@ public class Hrac {
         }
 
         if (!maVyfocenyTest()) {
-            System.out.println("Nejdřív musíš vyfotit test v kabinetu.");
+            System.out.println("Máš pocit, že ještě nemáš všechno hotové.");
             return;
         }
 
         Lokace kabinet = najdiLokaci(lokace, "kabinet");
 
         if (kabinet != null && kabinet.jeKabinetOtevren()) {
-            System.out.println("Nejdřív musíš zamknout kabinet.");
+            System.out.println("Dveře kabinetu zůstaly odemčené.");
             return;
         }
 
         if (!klicVracenDoStolu) {
-            System.out.println("Nejdřív vrať klíč do zásuvky učitelského stolu příkazem 'poloz klic'.");
+            System.out.println("Klíč stále není na svém původním místě.");
             return;
         }
 
@@ -231,6 +215,10 @@ public class Hrac {
     }
 
     public void vypisDostupneLokace(ArrayList<Lokace> lokace) {
+
+        if (!maZiskanyPredmet("skolni_planek")) {
+            return;
+        }
 
         Lokace aktualni = najdiLokaci(lokace, aktualniLokalita);
 
@@ -264,6 +252,11 @@ public class Hrac {
         System.out.println();
         System.out.println(aktualni.nazev);
         System.out.println(aktualni.popis);
+
+        if (!maZiskanyPredmet("skolni_planek")) {
+            return;
+        }
+
         System.out.println();
         System.out.println("Objekty v okolí:");
 
@@ -451,14 +444,14 @@ public class Hrac {
         if (predmet.predmetId.equalsIgnoreCase("klic_kabinet")) {
 
             if (!aktualniLokalita.equalsIgnoreCase("trida")) {
-                System.out.println("Klíč musíš vrátit do zásuvky ve třídě.");
+                System.out.println("Klíč sem nepatří.");
                 return;
             }
 
             Lokace kabinet = najdiLokaci(lokace, "kabinet");
 
             if (kabinet != null && kabinet.jeKabinetOtevren()) {
-                System.out.println("Nejdřív zamkni kabinet.");
+                System.out.println("Kabinet je stále odemčený.");
                 return;
             }
 
@@ -472,12 +465,12 @@ public class Hrac {
         if (predmet.predmetId.equalsIgnoreCase("zasedaci_poradek")) {
 
             if (!aktualniLokalita.equalsIgnoreCase("zkousejici_trida")) {
-                System.out.println("Zasedací pořádek musíš vrátit do zásuvky ve zkoušející třídě.");
+                System.out.println("Zasedací pořádek sem nepatří.");
                 return;
             }
 
             if (!predmet.maVybranouPozici()) {
-                System.out.println("Nejdřív pomocí pera vyber nové místo.");
+                System.out.println("Zasedací pořádek zatím není upravený.");
                 return;
             }
 

@@ -1,4 +1,3 @@
-
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -208,7 +207,14 @@ public class Game {
 
         } else if (prikazMale.startsWith("mluv ")) {
 
+            boolean melPlanek = hrac.maZiskanyPredmet("skolni_planek");
+
             hrac.mluvSNPC(prikaz, npc, predmety, lokace);
+
+            if (!melPlanek && hrac.maZiskanyPredmet("skolni_planek")) {
+                prozkoumejAktualniLokaci();
+                hrac.vypisDostupneLokace(lokace);
+            }
 
         } else {
 
@@ -219,7 +225,10 @@ public class Game {
     private void prozkoumejAktualniLokaci() {
 
         hrac.prozkoumej(lokace, predmety);
-        vypisPostavyVLokaci();
+
+        if (hrac.maZiskanyPredmet("skolni_planek")) {
+            vypisPostavyVLokaci();
+        }
     }
 
     private void vypisPostavyVLokaci() {

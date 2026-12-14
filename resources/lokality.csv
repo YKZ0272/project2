@@ -1,8 +1,8 @@
 lokalita_id,nazev,popis,sousedni_lokality,podminka_vstupu
-hala,Vstupní hala,"Velká hala s lavičkami a odpadkovými koši.",toaleta;trida;knihovna,Začáteční lokalita
-toaleta,Toaleta,"Pánská toaleta.",hala,Přístup z haly
-trida,Třída,"Běžná třída s učitelským stolem.",hala;zkousejici_trida,"Do zkoušející třídy pouze druhý den"
-knihovna,Knihovna,"Regály s knihami a studijní prostor.",hala;dvur;kabinet,"Kabinet vyžaduje učitelský klíč"
-dvur,Dvůr,"Školní zahrada s lavičkami a dozorcem.",knihovna;zkousejici_trida,"Do zkoušející třídy pouze první den, pokud je dozorce odlákán"
-kabinet,Kabinet,"Prázdný kabinet.",knihovna,Vstup pouze s učitelským klíčem
-zkousejici_trida,Zkoušející třída,"Třída se zasedacím pořádkem.",dvur;trida,"Z dvora první den při odlákání dozorce; z běžné třídy druhý den"
+hala,Vstupní hala,"Velká hala s lavičkami a odpadkovými koši. Uprostřed stojí paní vrátná a na lavičkách sedí studenti.",toaleta;trida;knihovna,Začáteční lokalita
+toaleta,Toaleta,"Pánská toaleta. Několik studentů zde přeskakuje vyučování a v poslední kabince spolu tiše rozmlouvají.",hala,Přístup z haly
+trida,Třída,"Prázdná třída s učitelským stolem umístěným před tabulí.",hala;zkousejici_trida,Přístup z haly
+knihovna,Knihovna,"Místnost plná knihovních regálů. Slouží také jako studovna. Uprostřed se nachází knihovník a napravo prostor pro studenty.",hala;dvur;kabinet,Kabinet vyžaduje učitelský klíč
+dvur,Dvůr,"Školní zahrada s lavičkami. Dozorce zde dohlíží na studenty a několik studentů postává v rohu.",knihovna;zkousejici_trida,Přístup do zkoušející třídy při odlákání dozorce
+kabinet,Kabinet,"Prázdný učitelský kabinet. Učitelé jsou momentálně na obědě.",knihovna,Vstup pouze s učitelským klíčem
+zkousejici_trida,Zkoušející třída,"Prázdná učebna, ve které se nachází zasedací pořádek.",dvur;trida,Přístup podle pravidel prvního a druhého dne
