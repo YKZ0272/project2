@@ -1,4 +1,6 @@
 
+import java.util.ArrayList;
+
 public class Lokace {
 
     String lokalitaId;
@@ -27,7 +29,6 @@ public class Lokace {
     public void prepniStavKabinetu() {
 
         if (!lokalitaId.equalsIgnoreCase("kabinet")) {
-            System.out.println("Tuto lokaci nelze odemknout.");
             return;
         }
 
@@ -44,37 +45,50 @@ public class Lokace {
         return kabinetOtevren;
     }
 
-    public boolean lzeVstoupit(NPC dozorce, int den) {
+    public boolean lzeVstoupit(NPC dozorce, int den, String odkud) {
 
-        if (lokalitaId.equalsIgnoreCase("zkousejici_trida")) {
+        if (!lokalitaId.equalsIgnoreCase("zkousejici_trida")) {
+            return true;
+        }
 
-            if (den >= 2) {
-                return true;
-            }
+        if (den >= 2 && !odkud.equalsIgnoreCase("trida")) {
+            System.out.println("Tudy se do zkoušející třídy nedostaneš.");
+            return false;
+        }
 
-            return dozorce != null && dozorce.jeOdlakan();
+        if (den == 1 && (dozorce == null || !dozorce.jeOdlakan())) {
+            System.out.println("Dozorce ti zastoupil cestu.");
+            return false;
         }
 
         return true;
     }
 
-    public String getLokalitaId() {
-        return lokalitaId;
-    }
+    public boolean lzeOpustit(
+            ArrayList<Predmet> inventar,
+            ArrayList<Predmet> katalogPredmetu) {
 
-    public String getNazev() {
-        return nazev;
-    }
+        if (!lokalitaId.equalsIgnoreCase("zkousejici_trida")) {
+            return true;
+        }
 
-    public String getPopis() {
-        return popis;
-    }
+        boolean maZasedaciPoradek = inventar.stream()
+                .anyMatch(p -> p.predmetId.equalsIgnoreCase("zasedaci_poradek"));
 
-    public String getSousedniLokality() {
-        return sousedniLokality;
-    }
+        if (!maZasedaciPoradek) {
+            return true;
+        }
 
-    public String getPodminkaVstupu() {
-        return podminkaVstupu;
+        Predmet poradek = katalogPredmetu.stream()
+                .filter(p -> p.predmetId.equalsIgnoreCase("zasedaci_poradek"))
+                .findFirst()
+                .orElse(null);
+
+        if (poradek == null || !poradek.jeZasedaciPoradekVracen()) {
+            System.out.println("Zasedací pořádek není v původním stavu.");
+            return false;
+        }
+
+        return true;
     }
 }

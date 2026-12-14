@@ -1,3 +1,4 @@
+
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -13,13 +14,18 @@ public class Game {
     private ArrayList<Lokace> lokace;
     private ArrayList<Predmet> predmety;
     private ArrayList<NPC> npc;
-    private boolean tahakMatematikaOdhalen = false;
+
+    private boolean hraSkoncila;
+    private boolean tahakMatematikaOdhalen;
 
     public Game() {
         hrac = new Hrac();
         lokace = new ArrayList<>();
         predmety = new ArrayList<>();
         npc = new ArrayList<>();
+
+        hraSkoncila = false;
+        tahakMatematikaOdhalen = false;
     }
 
     public static void main(String[] args) throws IOException {
@@ -55,7 +61,7 @@ public class Game {
 
         Scanner vstup = new Scanner(System.in);
 
-        while (!hrac.hraSkoncila && vstup.hasNextLine()) {
+        while (!hraSkoncila && vstup.hasNextLine()) {
 
             System.out.print("> ");
             String prikaz = vstup.nextLine().trim();
@@ -66,8 +72,6 @@ public class Game {
 
             zpracujPrikaz(prikaz);
         }
-
-        System.out.println("Hra skončila.");
     }
 
     private void zpracujPrikaz(String prikaz) {
@@ -76,8 +80,8 @@ public class Game {
 
         if (prikazMale.equals("konec")) {
 
-            hrac.hraSkoncila = true;
-            System.out.println("Ukončuješ hru.");
+            hraSkoncila = true;
+            System.out.println("Hru jsi ukončil.");
 
         } else if (prikazMale.equals("napoveda")
                 || prikazMale.equals("pomoc")) {
@@ -95,12 +99,13 @@ public class Game {
 
         } else if (prikazMale.equals("jdi domu")) {
 
-            String puvodniLokace = hrac.aktualniLokalita;
+            if (hrac.prejdiDomu()) {
 
-            hrac.prejdiDomu(lokace);
-
-            if (!hrac.hraSkoncila
-                    && !puvodniLokace.equals(hrac.aktualniLokalita)) {
+                System.out.println("Rozhodl ses jít domů.");
+                System.out.println("První den skončil.");
+                System.out.println();
+                System.out.println("Nastal druhý den. Denis se vrací do školy.");
+                System.out.println("Nacházíš se ve vstupní hale.");
 
                 prozkoumejAktualniLokaci();
                 hrac.vypisDostupneLokace(lokace);
@@ -113,11 +118,18 @@ public class Game {
 
             hrac.prejdiDoLokace(cil, lokace, npc, predmety);
 
-            if (!puvodniLokace.equals(hrac.aktualniLokalita)
-                    && !hrac.hraSkoncila) {
+            if (!puvodniLokace.equals(hrac.aktualniLokalita)) {
 
-                prozkoumejAktualniLokaci();
-                hrac.vypisDostupneLokace(lokace);
+                if (hrac.getDen() >= 2
+                        && hrac.aktualniLokalita.equalsIgnoreCase("zkousejici_trida")) {
+
+                    vyhodnotZkousku();
+
+                } else {
+
+                    prozkoumejAktualniLokaci();
+                    hrac.vypisDostupneLokace(lokace);
+                }
             }
 
         } else if (prikazMale.startsWith("prohledni ")) {
@@ -130,9 +142,7 @@ public class Game {
             int mezera = prikaz.indexOf(' ');
             String nazev = prikaz.substring(mezera + 1).trim();
 
-            String normalizovany = nazev.toLowerCase(Locale.ROOT)
-                    .replace("á", "a")
-                    .replace(" ", "_");
+            String normalizovany = normalizuj(nazev).replace(' ', '_');
 
             if (normalizovany.equals("tahak")
                     || normalizovany.equals("tahak_matematika")) {
@@ -222,6 +232,96 @@ public class Game {
         }
     }
 
+    private void vyhodnotZkousku() {
+
+        if (hraSkoncila) {
+            return;
+        }
+
+        boolean vseSplneno = true;
+
+        for (Predmet predmet : predmety) {
+
+            boolean predmetZiskan = hrac.maZiskanyPredmet(predmet.predmetId);
+
+            if (predmet.predmetId.equalsIgnoreCase("test")
+                    || predmet.predmetId.equalsIgnoreCase("vyfoceny_test")) {
+                predmetZiskan = hrac.maVyfocenyTest();
+            }
+
+            if (predmet.nutnyProHru && !predmetZiskan) {
+                vseSplneno = false;
+            }
+        }
+
+        NPC dozorce = najdiNPC("npc_dozorce");
+
+        if (dozorce == null || !dozorce.jeOdlakan()) {
+            vseSplneno = false;
+        }
+
+        Predmet zasedaciPoradek = najdiPredmet("zasedaci_poradek");
+
+        if (zasedaciPoradek == null
+                || !zasedaciPoradek.jeSpravneZmenenAVracen()) {
+            vseSplneno = false;
+        }
+
+        if (!hrac.jeKlicVracenDoStolu()) {
+            vseSplneno = false;
+        }
+
+        zobrazEnding(vseSplneno);
+    }
+
+    private void zobrazEnding(boolean vyhra) {
+
+        hraSkoncila = true;
+
+        System.out.println();
+        System.out.println();
+        System.out.println("========================================");
+        System.out.println("          CHEAT or repeat!");
+        System.out.println("========================================");
+        System.out.println();
+
+        if (vyhra) {
+
+            System.out.println("           GOOD ENDING");
+            System.out.println();
+            System.out.println("Denis vešel do zkoušející třídy sebevědomě.");
+            System.out.println();
+            System.out.println("Po krutých 6 hodin psaní testů, dostal ze");
+            System.out.println("všeho maximální počet a úspěšně dokončil");
+            System.out.println("semestr!");
+            System.out.println();
+            System.out.println("Neučil ses? Tak buď jak Denis!");
+
+        } else {
+
+            System.out.println("           BAD ENDING");
+            System.out.println();
+            System.out.println("Denis vešel do zkoušející třídy sebevědomě.");
+            System.out.println();
+            System.out.println("Čekalo ho 6 hodin psaní testů. Po pár");
+            System.out.println("hodinách zjistil, že není dostatečně");
+            System.out.println("připraven a testy nedodělal.");
+            System.out.println();
+            System.out.println("Bohužel bude muset semestr opakovat.");
+            System.out.println("Neber si příklad z Denise a začni se učit!");
+        }
+
+        System.out.println();
+        System.out.println("========================================");
+        System.out.println("                GAME OVER");
+        System.out.println("========================================");
+        System.out.println();
+        System.out.println("       Děkujeme za hraní!");
+        System.out.println("          CHEAT or repeat!");
+        System.out.println();
+        System.out.println("========================================");
+    }
+
     private void prozkoumejAktualniLokaci() {
 
         hrac.prozkoumej(lokace, predmety);
@@ -233,38 +333,35 @@ public class Game {
 
     private void vypisPostavyVLokaci() {
 
-        Lokace aktualni = lokace.stream()
-                .filter(l -> l.lokalitaId.equalsIgnoreCase(hrac.aktualniLokalita))
-                .findFirst()
-                .orElse(null);
+        Lokace aktualni = najdiLokaciPodleIdNeboNazvu(hrac.aktualniLokalita);
 
         if (aktualni == null) {
             return;
         }
 
-        System.out.println();
-        System.out.println("Postavy v okolí:");
-
-        boolean nalezeno = false;
+        ArrayList<String> postavyVOkoli = new ArrayList<>();
 
         for (NPC postava : npc) {
 
             if (postava.lokalita.equalsIgnoreCase(aktualni.nazev)) {
-
-                System.out.println("- " + postava.jmeno);
-                nalezeno = true;
+                postavyVOkoli.add(postava.jmeno);
             }
         }
 
-        if (!nalezeno) {
-            System.out.println("Nikdo se zde nenachází.");
+        System.out.println();
+
+        if (postavyVOkoli.isEmpty()) {
+            System.out.println("Postavy v okolí: Nikdo se zde nenachází.");
+        } else {
+            System.out.println("Postavy v okolí: " + String.join(", ", postavyVOkoli));
         }
     }
 
     private void prohledniObjekt(String nazev) {
 
-        if (nazev.equalsIgnoreCase("kos")
-                || nazev.equalsIgnoreCase("koš")) {
+        String hledany = normalizuj(nazev);
+
+        if (hledany.equals("kos") || hledany.equals("odpadkovy kos")) {
 
             if (!hrac.aktualniLokalita.equalsIgnoreCase("hala")) {
                 System.out.println("Tento koš se tady nenachází.");
@@ -282,8 +379,8 @@ public class Game {
             System.out.println("Mezi odpadky se nachází Tahák matematika.");
             System.out.println("Můžeš ho sebrat příkazem: seber tahak matematika");
 
-        } else if (nazev.equalsIgnoreCase("regaly")
-                || nazev.equalsIgnoreCase("regály")) {
+        } else if (hledany.equals("regaly")
+                || hledany.equals("knihovni regaly")) {
 
             if (!hrac.aktualniLokalita.equalsIgnoreCase("knihovna")) {
                 System.out.println("Knihovní regály se tady nenacházejí.");
@@ -291,6 +388,8 @@ public class Game {
             }
 
             System.out.println("Prohlédl sis knihovní regály.");
+
+            ArrayList<String> knihy = new ArrayList<>();
 
             for (Predmet predmet : predmety) {
 
@@ -300,12 +399,15 @@ public class Game {
                         || predmet.predmetId.equalsIgnoreCase("kniha_krimi"))
                         && !hrac.maZiskanyPredmet(predmet.predmetId)) {
 
-                    System.out.println("- " + predmet.nazev);
+                    knihy.add(predmet.nazev);
                 }
             }
 
-        } else if (nazev.equalsIgnoreCase("stul")
-                || nazev.equalsIgnoreCase("stůl")) {
+            System.out.println("V regálech tě zaujaly tyto knihy: "
+                    + String.join(", ", knihy));
+
+        } else if (hledany.equals("stul")
+                || hledany.equals("ucitelsky stul")) {
 
             if (hrac.aktualniLokalita.equalsIgnoreCase("trida")) {
 
@@ -326,6 +428,17 @@ public class Game {
                 System.out.println("Prohledal jsi stůl v kabinetu.");
                 System.out.println("Na stole se nachází zadání testu.");
                 System.out.println("Můžeš ho vyfotit telefonem.");
+
+            } else if (hrac.aktualniLokalita.equalsIgnoreCase("zkousejici_trida")) {
+
+                System.out.println("Prohledal jsi učitelský stůl.");
+
+                if (!hrac.maZiskanyPredmet("zasedaci_poradek")) {
+                    System.out.println("Na stole se nachází zasedací pořádek.");
+                    System.out.println("Můžeš ho sebrat příkazem: seber zasedaci poradek");
+                } else {
+                    System.out.println("Zasedací pořádek už máš u sebe.");
+                }
 
             } else {
 
@@ -492,5 +605,38 @@ public class Game {
                 .filter(p -> p.predmetId.equalsIgnoreCase(id))
                 .findFirst()
                 .orElse(null);
+    }
+
+    private NPC najdiNPC(String id) {
+
+        return npc.stream()
+                .filter(n -> n.npcId.equalsIgnoreCase(id))
+                .findFirst()
+                .orElse(null);
+    }
+
+    private Lokace najdiLokaciPodleIdNeboNazvu(String hodnota) {
+
+        return lokace.stream()
+                .filter(l -> normalizuj(l.lokalitaId).equals(normalizuj(hodnota))
+                        || normalizuj(l.nazev).equals(normalizuj(hodnota)))
+                .findFirst()
+                .orElse(null);
+    }
+
+    private String normalizuj(String text) {
+
+        if (text == null) {
+            return "";
+        }
+
+        return java.text.Normalizer.normalize(
+                        text,
+                        java.text.Normalizer.Form.NFD
+                )
+                .replaceAll("\\p{M}", "")
+                .replace('_', ' ')
+                .trim()
+                .toLowerCase(Locale.ROOT);
     }
 }

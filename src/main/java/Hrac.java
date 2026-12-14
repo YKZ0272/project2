@@ -1,3 +1,4 @@
+
 import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.Locale;
@@ -12,8 +13,6 @@ public class Hrac {
     private int aura;
     private boolean klicVracenDoStolu;
 
-    boolean hraSkoncila;
-
     public Hrac() {
         aktualniLokalita = "hala";
         inventar = new ArrayList<>();
@@ -21,7 +20,6 @@ public class Hrac {
         den = 1;
         aura = 100;
         klicVracenDoStolu = false;
-        hraSkoncila = false;
     }
 
     public boolean pridejPredmet(Predmet predmet) {
@@ -87,15 +85,37 @@ public class Hrac {
         return aura;
     }
 
+    public int getDen() {
+        return den;
+    }
+
+    public boolean jeKlicVracenDoStolu() {
+        return klicVracenDoStolu;
+    }
+
+    public boolean maVyfocenyTest() {
+        return maZiskanyPredmet("vyfoceny_test")
+                || maZiskanyPredmet("test");
+    }
+
+    public boolean prejdiDomu() {
+
+        if (den >= 2) {
+            System.out.println("Druhý den už skončil.");
+            return false;
+        }
+
+        den = 2;
+        aktualniLokalita = "hala";
+
+        return true;
+    }
+
     public void prejdiDoLokace(
             String cilovaLokalita,
             ArrayList<Lokace> lokace,
             ArrayList<NPC> npc,
             ArrayList<Predmet> katalogPredmetu) {
-
-        if (hraSkoncila) {
-            return;
-        }
 
         Lokace aktualni = najdiLokaci(lokace, aktualniLokalita);
         Lokace cil = najdiLokaciPodleIdNeboNazvu(lokace, cilovaLokalita);
@@ -105,18 +125,8 @@ public class Hrac {
             return;
         }
 
-        if (aktualniLokalita.equalsIgnoreCase("zkousejici_trida")
-                && maPredmet("zasedaci_poradek")) {
-
-            Predmet poradek = najdiPredmet(
-                    katalogPredmetu,
-                    "zasedaci_poradek"
-            );
-
-            if (poradek == null || !poradek.jeZasedaciPoradekVracen()) {
-                System.out.println("Zasedací pořádek není v původním stavu.");
-                return;
-            }
+        if (!aktualni.lzeOpustit(inventar, katalogPredmetu)) {
+            return;
         }
 
         boolean jeSoused = false;
@@ -149,69 +159,16 @@ public class Hrac {
 
         if (cil.lokalitaId.equalsIgnoreCase("zkousejici_trida")) {
 
-            if (den == 1 && !aktualniLokalita.equalsIgnoreCase("dvur")) {
-                System.out.println("Do zkoušející třídy se nyní nedostaneš.");
-                return;
-            }
-
-            if (den >= 2 && !aktualniLokalita.equalsIgnoreCase("trida")) {
-                System.out.println("Tudy se do zkoušející třídy nedostaneš.");
-                return;
-            }
-
             NPC dozorce = najdiNPC(npc, "npc_dozorce");
 
-            if (!cil.lzeVstoupit(dozorce, den)) {
-                System.out.println("Dozorce ti zastoupil cestu.");
+            if (!cil.lzeVstoupit(dozorce, den, aktualniLokalita)) {
                 return;
             }
         }
 
-        String puvodniLokalita = aktualniLokalita;
         aktualniLokalita = cil.lokalitaId;
 
         System.out.println("Přesunul ses do lokace: " + cil.nazev);
-
-        if (den >= 2
-                && puvodniLokalita.equalsIgnoreCase("zkousejici_trida")) {
-            vyhodnotZkousku(katalogPredmetu, npc);
-        }
-    }
-
-    public void prejdiDomu(ArrayList<Lokace> lokace) {
-
-        if (hraSkoncila) {
-            return;
-        }
-
-        if (den != 1) {
-            System.out.println("Už jsi druhý den ve škole.");
-            return;
-        }
-
-        if (!maVyfocenyTest()) {
-            System.out.println("Máš pocit, že ještě nemáš všechno hotové.");
-            return;
-        }
-
-        Lokace kabinet = najdiLokaci(lokace, "kabinet");
-
-        if (kabinet != null && kabinet.jeKabinetOtevren()) {
-            System.out.println("Dveře kabinetu zůstaly odemčené.");
-            return;
-        }
-
-        if (!klicVracenDoStolu) {
-            System.out.println("Klíč stále není na svém původním místě.");
-            return;
-        }
-
-        den = 2;
-        aktualniLokalita = "hala";
-
-        System.out.println("Rozhodl ses jít domů. První den skončil.");
-        System.out.println("Nastal druhý den. Denis se vrací do školy.");
-        System.out.println("Nacházíš se ve vstupní hale.");
     }
 
     public void vypisDostupneLokace(ArrayList<Lokace> lokace) {
@@ -226,15 +183,19 @@ public class Hrac {
             return;
         }
 
-        System.out.println("Můžeš jít do:");
+        ArrayList<String> dostupneLokace = new ArrayList<>();
 
         for (String soused : aktualni.sousedniLokality.split(";")) {
 
             Lokace cil = najdiLokaci(lokace, soused.trim());
 
             if (cil != null) {
-                System.out.println("- " + cil.nazev);
+                dostupneLokace.add(cil.nazev);
             }
+        }
+
+        if (!dostupneLokace.isEmpty()) {
+            System.out.println("Můžeš jít do: " + String.join(", ", dostupneLokace));
         }
     }
 
@@ -258,46 +219,39 @@ public class Hrac {
         }
 
         System.out.println();
-        System.out.println("Objekty v okolí:");
 
         switch (aktualni.lokalitaId.toLowerCase(Locale.ROOT)) {
 
             case "hala":
-                System.out.println("- Odpadkový koš");
-                System.out.println("- Recepce");
-                System.out.println("- Lavičky");
+                System.out.println("Objekty v okolí: Odpadkový koš, Recepce, Lavičky");
                 break;
 
             case "toaleta":
-                System.out.println("- Umyvadla");
-                System.out.println("- Toaletní kabinky");
+                System.out.println("Objekty v okolí: Umyvadla, Toaletní kabinky");
                 break;
 
             case "trida":
-                System.out.println("- Učitelský stůl");
-                System.out.println("- Školní lavice");
+                System.out.println("Objekty v okolí: Učitelský stůl, Školní lavice");
                 break;
 
             case "knihovna":
-                System.out.println("- Knihovní regály");
-                System.out.println("- Počítač");
+                System.out.println("Objekty v okolí: Knihovní regály, Počítač");
                 break;
 
             case "dvur":
-                System.out.println("- Lavičky");
+                System.out.println("Objekty v okolí: Lavičky");
                 break;
 
             case "kabinet":
-                System.out.println("- Stůl");
+                System.out.println("Objekty v okolí: Stůl");
                 break;
 
             case "zkousejici_trida":
-                System.out.println("- Učitelský stůl");
-                System.out.println("- Zasedací pořádek");
+                System.out.println("Objekty v okolí: Učitelský stůl, Zasedací pořádek");
                 break;
 
             default:
-                System.out.println("Nic zajímavého tu není.");
+                System.out.println("Objekty v okolí: Nic zajímavého tu není.");
         }
     }
 
@@ -540,82 +494,6 @@ public class Hrac {
         }
 
         nalezeneNPC.mluv(this, katalogPredmetu);
-    }
-
-    private void vyhodnotZkousku(
-            ArrayList<Predmet> katalogPredmetu,
-            ArrayList<NPC> npc) {
-
-        if (hraSkoncila) {
-            return;
-        }
-
-        ArrayList<String> chybi = new ArrayList<>();
-
-        for (Predmet predmet : katalogPredmetu) {
-
-            boolean predmetZiskan = maZiskanyPredmet(predmet.predmetId);
-
-            if (predmet.predmetId.equalsIgnoreCase("test")) {
-                predmetZiskan = maVyfocenyTest();
-            }
-
-            if (predmet.nutnyProHru && !predmetZiskan) {
-                chybi.add(predmet.nazev);
-            }
-        }
-
-        NPC dozorce = najdiNPC(npc, "npc_dozorce");
-
-        if (dozorce == null || !dozorce.jeOdlakan()) {
-            chybi.add("odlákání dozorce");
-        }
-
-        Predmet zasedaciPoradek = najdiPredmet(
-                katalogPredmetu,
-                "zasedaci_poradek"
-        );
-
-        if (zasedaciPoradek == null
-                || !zasedaciPoradek.jeSpravneZmenenAVracen()) {
-            chybi.add("změna zasedacího pořádku na přední místo a vrácení papíru");
-        }
-
-        if (!klicVracenDoStolu) {
-            chybi.add("vrácení klíče do učitelského stolu");
-        }
-
-        System.out.println();
-
-        if (chybi.isEmpty()) {
-
-            System.out.println("================================");
-            System.out.println("         ÚSPĚŠNÝ KONEC");
-            System.out.println("================================");
-            System.out.println("Po šesti hodinách psaní testů dostáváš ze všeho maximální počet bodů.");
-            System.out.println("Úspěšně jsi dokončil semestr!");
-            System.out.println("Neučil ses? Tak buď jak Denis!");
-
-        } else {
-
-            System.out.println("================================");
-            System.out.println("         NEÚSPĚŠNÝ KONEC");
-            System.out.println("================================");
-            System.out.println("Bohužel jsi nesplnil všechny podmínky:");
-
-            for (String podminka : chybi) {
-                System.out.println("- " + podminka);
-            }
-
-            System.out.println("Testy jsi nedokončil a budeš muset semestr opakovat.");
-        }
-
-        hraSkoncila = true;
-    }
-
-    private boolean maVyfocenyTest() {
-        return maZiskanyPredmet("vyfoceny_test")
-                || maZiskanyPredmet("test");
     }
 
     private Predmet najdiPredmetVInventari(String nazev) {
