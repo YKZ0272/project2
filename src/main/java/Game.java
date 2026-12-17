@@ -59,7 +59,6 @@ public class Game {
         prozkoumejAktualniLokaci();
         hrac.vypisDostupneLokace(lokace);
 
-        // BufferedReader nacita vstup po jednotlivych radcich.
         BufferedReader vstup = new BufferedReader(
                 new InputStreamReader(System.in, StandardCharsets.UTF_8));
 

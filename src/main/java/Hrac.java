@@ -48,18 +48,31 @@ public class Hrac {
     }
 
     public boolean pridejPredmet(Predmet predmet) {
-        if (predmet == null || maZiskanyPredmet(predmet.getId())) {
+        if (predmet == null || maPredmet(predmet.getId())) {
+            return false;
+        }
+
+        boolean jdeOVracenyKlic = predmet.getId().equalsIgnoreCase("klic_kabinet")
+                && klicVracenDoStolu;
+
+        // Ostatní předměty lze získat jen jednou. Klíč je výjimka:
+        // po vrácení do zásuvky ho Denis musí mít možnost znovu sebrat.
+        if (maZiskanyPredmet(predmet.getId()) && !jdeOVracenyKlic) {
             return false;
         }
 
         inventar.add(predmet);
         ziskanePredmety.add(predmet.getId());
+
+        if (jdeOVracenyKlic) {
+            klicVracenDoStolu = false;
+        }
+
         System.out.println("Získal jsi: " + predmet.getNazev());
         return true;
     }
 
     public void odeberPredmet(Predmet predmet) {
-        // Odebrani z inventare samo o sobe neznamena, ze se predmet ve hre znovu objevi.
         inventar.remove(predmet);
     }
 
@@ -245,12 +258,9 @@ public class Hrac {
             return;
         }
 
-        if (maZiskanyPredmet(nalezeny.getId())) {
+        if (!pridejPredmet(nalezeny)) {
             System.out.println("Tento předmět už jsi získal.");
-            return;
         }
-
-        pridejPredmet(nalezeny);
     }
 
     public void pouzijPredmet(String nazev, List<Lokace> lokace) {
